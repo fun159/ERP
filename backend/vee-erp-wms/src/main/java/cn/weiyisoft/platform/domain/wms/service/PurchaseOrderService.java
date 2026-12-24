@@ -478,6 +478,7 @@ public class PurchaseOrderService extends AbstractService<PurchaseOrder> {
             purchaseDetail.setOrderId(purchaseOrder.getId());
             purchaseDetail.setTenantId(purchaseOrder.getTenantId());
             purchaseDetail.setCreateTime(MyDateUtil.currentTimestamp());
+            purchaseDetail.setUpdateTime(purchaseDetail.getCreateTime());
             purchaseDetail.setCreateUserName(purchaseOrder.getCreateUserName());
             purchaseDetail.setGoodsName(material.getGoodsName());
             purchaseDetail.setGoodsUnit(material.getGoodsUnit());

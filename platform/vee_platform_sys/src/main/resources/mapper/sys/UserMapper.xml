@@ -44,7 +44,7 @@
     </select>
 
     <select id="filterUserByDept" resultType="long">
-        select distinct u.id from sys_user u, sys_dept d where u.dept_id = d.id  and u.id in
+        select u.id from sys_user u, sys_dept d where u.dept_id = d.id  and u.id in
         <foreach collection="userIds" item="userId" open="(" close=")" separator=",">
             #{userId}
         </foreach>
