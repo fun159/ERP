@@ -4,7 +4,8 @@ import cn.weiyisoft.platform.base.core.AbstractService;
 import cn.weiyisoft.platform.base.core.parameter.PageParameter;
 import cn.weiyisoft.platform.base.exception.BusException;
 import cn.weiyisoft.platform.base.util.BigDecimalUtil;
-import cn.weiyisoft.platform.base.util.RetryUtil;
+import cn.weiyisoft.platform.domain.wms.dao.ProductInboundRequestMapper;
+import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductInboundRequestDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.InboundDetail;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductInboundDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductPlanInboundDetailDto;
@@ -26,7 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 import cn.weiyisoft.platform.base.util.ParameterUtil;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Objects;
 
 /**
@@ -42,6 +45,9 @@ public class ProductPlanItemService extends AbstractService<ProductPlanItem> {
 
     @Autowired
     private ProductPlanResultMapper productPlanResultMapper;
+
+    @Autowired
+    private ProductInboundRequestMapper productInboundRequestMapper;
 
     @Autowired
     private InboundService inboundService;
@@ -88,7 +94,47 @@ public class ProductPlanItemService extends AbstractService<ProductPlanItem> {
             throw new BusException("合格数量不能小于已入库数量");
         }
 
+        ProductInboundRequestDto request = this.productInboundRequestMapper.latest(item.getId());
+        if (request != null && request.getConfirmedAt() == null
+                && qualified.compareTo(item.getInboundQuantity().add(request.getQuantity())) < 0) {
+            throw new BusException("合格数量不能小于已入库与待确认数量之和");
+        }
         this.productPlanResultMapper.save(result);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductInboundRequestDto findInboundRequest(Long itemId, Long tenantId) {
+        requireAccessibleItem(this.findById(itemId), tenantId);
+        return this.productInboundRequestMapper.latest(itemId);
+    }
+
+    public ProductInboundRequestDto requestInbound(ProductInboundRequestDto.Submission submission,
+                                                    Long tenantId, Long userId) {
+        ProductPlanItem item = this.productPlanItemMapper.lockById(submission.getProductPlanItemId());
+        requireAccessibleItem(item, tenantId);
+        ProductPlan plan = this.productPlanService.findById(item.getPlanId());
+        if (plan == null || !Objects.equals(plan.getStatus(), ProductPlanStatusConst.WAIT_DELIVERY.getStatus())) {
+            throw new BusException("生产计划需处于待入库状态才能发起申请");
+        }
+        ProductPlanResultDto result = this.productPlanResultMapper.findByItemId(item.getId());
+        if (result == null) {
+            throw new BusException("请先保存生产质检记录");
+        }
+        BigDecimal quantity = submission.getQuantity();
+        BigDecimal available = result.getQualifiedQuantity().min(item.getQuantity()).subtract(item.getInboundQuantity());
+        if (quantity.signum() <= 0 || quantity.compareTo(available) > 0) {
+            throw new BusException("申请数量不能超过可申请数量");
+        }
+
+        ProductInboundRequestDto pending = this.productInboundRequestMapper.latest(item.getId());
+        if (pending != null && pending.getConfirmedAt() == null) {
+            if (pending.getQuantity().compareTo(quantity) == 0) {
+                return pending;
+            }
+            throw new BusException("已有待仓库确认的入库申请");
+        }
+        this.productInboundRequestMapper.create(item.getId(), quantity, result.getQualifiedQuantity(), userId);
+        return this.productInboundRequestMapper.latest(item.getId());
     }
 
     private void requireAccessibleItem(ProductPlanItem item, Long tenantId) {
@@ -101,48 +147,65 @@ public class ProductPlanItemService extends AbstractService<ProductPlanItem> {
         this.productPlanItemMapper.deleteByPlanId(planId);
     }
 
-    public List<ProductPlanInboundDetailDto> waitForInboundList(Long productPlanId, Long storehouseId) {
-        return this.productPlanItemMapper.waitForInboundList(productPlanId, storehouseId);
+    @Transactional(readOnly = true)
+    public List<ProductPlanInboundDetailDto> waitForInboundList(Long planId, Long storehouseId, Long tenantId) {
+        requireAccessiblePlan(this.productPlanService.findById(planId), tenantId);
+        return this.productPlanItemMapper.waitForInboundList(planId, storehouseId);
     }
 
-
-    public void inbound(ProductInboundDto productInboundDto, Long userId) {
-        // 1、子单上增加已入库
-        productInboundDto.getInboundDetailList()
-                .stream()
-                .filter(item-> BigDecimalUtil.compareBigDecimal(item.getInboundQuantity(), BigDecimal.ZERO) > 0)
-                .forEach(item->{
-                    try {
-                        RetryUtil.retry(() -> this.inbound(item), 3, 1, 10);
-                    } catch (Exception e) {
-                        throw new BusException("入库失败");
-                    }
-
-                });
-        // 2、入库单与入库明细
-        this.inboundService.inbound(productInboundDto);
-
-        // 3、增加库存
-        this.stockpileService.inbound(productInboundDto);
-
-        // 4、判断主单上是否都已入库完成
-        this.productPlanService.isInbound(productInboundDto.getOrderId(), userId);
-
-
-    }
-
-    private boolean inbound(InboundDetail item) {
-        ProductPlanItem productPlanItem = this.findById(item.getProductPlanItemId());
-
-        BigDecimal afterInboundQuantity = BigDecimalUtil.add(productPlanItem.getInboundQuantity(), item.getInboundQuantity());
-
-        if (BigDecimalUtil.compareBigDecimal(productPlanItem.getQuantity(), afterInboundQuantity) < 0) {
-            // 入库数量不允许大于采购数量
-            throw new BusException("入库数量不允许大于计划数量！");
+    public void inbound(ProductInboundDto inbound, Long userId, Long tenantId) {
+        ProductPlan plan = this.productPlanService.lockById(inbound.getOrderId());
+        requireAccessiblePlan(plan, tenantId);
+        if (!Objects.equals(plan.getStatus(), ProductPlanStatusConst.WAIT_DELIVERY.getStatus())) {
+            throw new BusException("生产计划需处于待入库状态");
         }
+        List<InboundDetail> details = inbound.getInboundDetailList().stream()
+                .filter(detail -> detail.getInboundQuantity().signum() > 0)
+                .sorted(Comparator.comparing(InboundDetail::getProductPlanItemId))
+                .collect(Collectors.toList());
+        if (details.isEmpty()) {
+            throw new BusException("请填写本次入库数量");
+        }
+        inbound.setInboundDetailList(details);
+        for (InboundDetail detail : details) {
+            confirmInboundDetail(detail, plan.getId(), tenantId);
+        }
+        this.inboundService.inbound(inbound);
+        this.stockpileService.inbound(inbound);
+        this.productPlanService.isInbound(plan.getId(), userId);
+    }
 
-        int updateCount = this.productPlanItemMapper.inbound(item.getProductPlanItemId(), afterInboundQuantity, productPlanItem.getInboundQuantity());
-        return updateCount > 0;
+    private void confirmInboundDetail(InboundDetail detail, Long planId, Long tenantId) {
+        ProductPlanItem item = this.productPlanItemMapper.lockById(detail.getProductPlanItemId());
+        requireAccessibleItem(item, tenantId);
+        if (!Objects.equals(planId, item.getPlanId())) {
+            throw new BusException("入库明细不属于该生产计划");
+        }
+        BigDecimal quantity = detail.getInboundQuantity();
+        BigDecimal total = item.getInboundQuantity().add(quantity);
+        if (total.compareTo(item.getQuantity()) > 0) {
+            throw new BusException("入库数量不允许大于计划数量");
+        }
+        ProductPlanResultDto result = this.productPlanResultMapper.findByItemId(item.getId());
+        if (result != null) {
+            ProductInboundRequestDto pending = this.productInboundRequestMapper.latest(item.getId());
+            if (pending == null || pending.getConfirmedAt() != null
+                    || !Objects.equals(pending.getId(), detail.getInboundRequestId())
+                    || pending.getQuantity().compareTo(quantity) != 0
+                    || total.compareTo(result.getQualifiedQuantity()) > 0
+                    || this.productInboundRequestMapper.confirm(pending.getId()) != 1) {
+                throw new BusException("入库数量和申请编号必须匹配待确认申请");
+            }
+        }
+        if (this.productPlanItemMapper.inbound(item.getId(), total, item.getInboundQuantity()) != 1) {
+            throw new BusException("入库失败，请刷新后重试");
+        }
+    }
+
+    private void requireAccessiblePlan(ProductPlan plan, Long tenantId) {
+        if (plan == null || (tenantId != null && !Objects.equals(tenantId, plan.getTenantId()))) {
+            throw new BusException("生产计划不存在");
+        }
     }
 
     public boolean allInbound(Long orderId) {

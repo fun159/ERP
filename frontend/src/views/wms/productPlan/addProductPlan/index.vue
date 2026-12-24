@@ -101,6 +101,11 @@
             </el-button>
           </template>
         </el-table-column>
+        <el-table-column v-if="form.status === 30 || form.status === 90" label="完工入库" width="135">
+          <template slot-scope="scope">
+            <el-button type="text" :disabled="inboundRequestLoading" @click="openInboundRequest(scope.row)">申请 / 查看</el-button>
+          </template>
+        </el-table-column>
         <el-table-column v-if="!readOnly" prop="quantity" label="操作">
           <template slot-scope="scope">
             <el-button
@@ -255,6 +260,41 @@
         <el-button v-if="canEditProductionResult" type="primary" size="small" :loading="reportLoading" @click="submitProductionResult">保存</el-button>
       </div>
     </el-dialog>
+    <el-dialog
+      :append-to-body="true"
+      :visible.sync="inboundRequestDialog"
+      :close-on-click-modal="false"
+      title="完工入库申请"
+      width="560px">
+      <el-form v-if="inboundRequestRow" label-width="112px" size="small">
+        <el-form-item label="生产计划">{{ form.orderSn }}</el-form-item>
+        <el-form-item label="商品">{{ inboundRequestRow.goodsName }}</el-form-item>
+        <el-form-item label="已保存合格数">{{ inboundRequestResult ? inboundRequestResult.qualifiedQuantity : '请先登记质检' }}</el-form-item>
+        <el-form-item label="已入库数量">{{ inboundRequestRow.inboundQuantity || 0 }}</el-form-item>
+        <el-form-item v-if="inboundRequest" label="最近申请">
+          #{{ inboundRequest.id }}，{{ inboundRequest.quantity }} {{ inboundRequestRow.goodsUnit }}
+          <el-tag :type="inboundRequest.confirmedAt ? 'success' : 'warning'" size="mini">
+            {{ inboundRequest.confirmedAt ? '仓库已确认' : '待仓库确认' }}
+          </el-tag>
+        </el-form-item>
+        <el-form-item v-if="inboundRequestResult && inboundRequestShortfall > 0" label="待补产">
+          {{ inboundRequestShortfall }} {{ inboundRequestRow.goodsUnit }}
+        </el-form-item>
+        <el-form-item label="可申请数量">{{ inboundRequestAvailable }}</el-form-item>
+        <el-form-item v-if="canEditProductionResult && inboundRequestAvailable > 0" label="申请数量">
+          <el-input-number v-model="inboundRequestQuantity" :min="0" :max="inboundRequestAvailable" :precision="4" :controls="false"/>
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" @click="inboundRequestDialog = false">关闭</el-button>
+        <el-button
+          v-if="canEditProductionResult && inboundRequestAvailable > 0"
+          :loading="inboundRequestLoading"
+          size="small"
+          type="primary"
+          @click="submitInboundRequest">提交申请</el-button>
+      </div>
+    </el-dialog>
     <material ref="material" :sup_this="this"/>
     <inbound ref="inbound" :sup_this="this"/>
     <outWarehous ref="outWarehous" :sup_this="this"/>
@@ -269,7 +309,7 @@ import { list } from '@/api/wms/spu'
 import { list as userList } from '@/api/user'
 import { getStockBySkuSn } from '@/api/wms/stockpile'
 // import { list as productList } from '@/api/wms/productPlan'
-import { add, edit, code, info, genPlanDetail, pickMaterial, getProductionResult, saveProductionResult } from '@/api/wms/productPlan'
+import { add, edit, code, info, genPlanDetail, pickMaterial, getProductionResult, saveProductionResult, getInboundRequest, requestInbound } from '@/api/wms/productPlan'
 
 import checkPermission from '@/utils/permission'
 import material from '../material'
@@ -300,6 +340,12 @@ export default {
       reportLoading: false,
       reportGoodsName: '',
       reportForm: {},
+      inboundRequestDialog: false,
+      inboundRequestLoading: false,
+      inboundRequestRow: null,
+      inboundRequestResult: null,
+      inboundRequest: null,
+      inboundRequestQuantity: 0,
       planIndex: '',
       planDialog: false,
       contractData: [],
@@ -350,12 +396,53 @@ export default {
     })
   },
   computed: {
+    inboundRequestShortfall() {
+      return Math.max(0, Math.round((this.inboundRequestRow.quantity - this.inboundRequestResult.qualifiedQuantity) * 10000) / 10000)
+    },
+    inboundRequestAvailable() {
+      if (!this.inboundRequestResult || (this.inboundRequest && !this.inboundRequest.confirmedAt)) return 0
+      const qualified = Math.min(this.inboundRequestResult.qualifiedQuantity, this.inboundRequestRow.quantity)
+      return Math.max(0, Math.round((qualified - (this.inboundRequestRow.inboundQuantity || 0)) * 10000) / 10000)
+    },
     canEditProductionResult() {
       return this.form.status === 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_EDIT'])
     }
   },
   methods: {
     checkPermission,
+    async openInboundRequest(row) {
+      this.inboundRequestLoading = true
+      try {
+        const [result, existingRequest] = await Promise.all([getProductionResult(row.id), getInboundRequest(row.id)])
+        this.inboundRequestRow = row
+        this.inboundRequestResult = result
+        this.inboundRequest = existingRequest
+        this.inboundRequestQuantity = this.inboundRequestAvailable
+        this.inboundRequestDialog = true
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.inboundRequestLoading = false
+      }
+    },
+    async submitInboundRequest() {
+      if (!this.inboundRequestQuantity) {
+        this.$message.warning('请输入大于零的申请数量')
+        return
+      }
+      this.inboundRequestLoading = true
+      try {
+        this.inboundRequest = await requestInbound({
+          productPlanItemId: this.inboundRequestRow.id,
+          quantity: this.inboundRequestQuantity
+        })
+        this.$message.success('申请已保存，待仓库确认')
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.inboundRequestLoading = false
+      }
+    },
     async openProductionResult(row) {
       this.reportLoading = true
       try {
@@ -646,8 +733,9 @@ export default {
       this.productPlanItemDtoList[index].productPlanMaterialDtoList.splice(indexItem, 1)
     },
     inBoundState(id) {
-      this.$refs.inbound.dialog = true
       this.$refs.inbound.id = id
+      this.$refs.inbound.dialog = true
+      this.$refs.inbound.getStoreHourseList()
     },
     restFrom() {
       this.form = {

@@ -18,6 +18,9 @@ import java.util.Map;
 */
 @Mapper
 public interface ProductPlanMapper extends CommonMapper<ProductPlan> {
+    @Select("select * from wms_product_plan where id = #{id} for update")
+    ProductPlan lockById(@Param("id") Long id);
+
 
     List<ProductPlanDto> list(ProductPlanQueryDto productPlanQueryDto);
 

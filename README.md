@@ -57,6 +57,20 @@ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-
 
 在自己的开发库执行 `db/demo/production-result.sql`，会生成编号为 `DEMO-C-QC-01` 的待入库测试计划。打开计划详情，在商品行点「生产质检 → 登记 / 查看」，可录入实际 5,000、合格 4,980、不合格 20。保存后再打开，应能看到同一组数据。把合格数改为 4,981 再保存，系统会拒绝并保留原记录。验证数据只用于生产与质检登记。
 
+### 完工入库申请与仓库确认
+
+已有本地数据卷先按顺序应用 04、05 两个 SQL 脚本。05 新建完工入库申请表，外键指向对应的质检记录。
+
+~~~powershell
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -uerp_team db_vee_erp_wf < /docker-entrypoint-initdb.d/05-production-inbound-request.sql'
+~~~
+
+1. 对本地演示计划 DEMO-C-QC-01 保存实际 5,000、合格 4,980、不合格 20。
+2. 在生产计划明细点「完工入库 → 申请 / 查看」。可申请 4,980，待补产 20。提交 4,980 后显示申请编号和「待仓库确认」，成品库存与已入库数量保持原值。
+3. 使用 POST /adminapi/productPlan/inboundRequest 和相同明细提交 4,981，接口拒绝。重复提交 4,980 返回同一申请编号。GET 同路径传 itemId 可读回关联计划和申请数量。
+4. B 使用原生产计划详情的「入库」按钮确认。GET /adminapi/productPlan/waitForInboundList 返回申请编号 inboundRequestId 及本次可确认量。POST /adminapi/productPlan/inbound 的相应明细需原样传回 inboundRequestId，并确认整笔申请数量。确认后申请、库存和入库单在同一事务更新。已登记质检的明细必须有待确认申请。未登记质检的旧计划仍按原入库方式处理。
+5. 部分合格计划入库 4,980 后仍待入库，缺 20。补产后用累计质检数量更新同一条记录，再申请尚未入库的合格数量。
+
 ### 采购审批工作流
 
 `workflow/` 包含独立的工作流后端和操作界面。需要联调时，用 `docker compose --profile workflow up -d postgres` 启动独立的 PostgreSQL。工作流服务默认使用 8089 端口。流程引擎初始化和采购审批定义部署由采购联调时完成。

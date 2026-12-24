@@ -410,6 +410,10 @@ public class ProductPlanService extends AbstractService<ProductPlan> {
 
 
 
+    public ProductPlan lockById(Long id) {
+        return this.productPlanMapper.lockById(id);
+    }
+
     public ProductPlan findByOrderSn(String orderSn) {
         return this.productPlanMapper.findByOrderSn(orderSn);
     }

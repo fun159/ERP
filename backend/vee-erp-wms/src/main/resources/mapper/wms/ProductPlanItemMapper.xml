@@ -49,8 +49,13 @@
         t.*,
         p.goods_sn,
         p.name goods_name,
-        ifnull(s.stock,0) stock
+        ifnull(s.stock,0) stock,
+        (q.product_plan_item_id is not null) inspected,
+        r.id inbound_request_id,
+        ifnull(r.quantity,0) requested_inbound_quantity
         from wms_product_plan_item t
+        left join wms_product_plan_result q on q.product_plan_item_id = t.id
+        left join wms_product_plan_inbound_request r on r.product_plan_item_id = t.id and r.confirmed_at is null
         left join wms_spu p on p.id = t.spu_id
         left join wms_stockpile s on s.spu_id = t.spu_id and s.sku_sn = t.sku_sn and s.storehouse_id = #{storehouseId}
         WHERE 1=1
