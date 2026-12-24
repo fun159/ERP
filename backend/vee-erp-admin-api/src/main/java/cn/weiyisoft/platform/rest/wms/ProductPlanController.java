@@ -156,7 +156,8 @@ public class ProductPlanController {
         if (CollectionUtils.isEmpty(pickProductMaterialDtos)) {
             throw new BusException("生产计划明细不能为空");
         }
-        this.productPlanService.pickMaterial(pickProductMaterialDtos, AdminSessionHolder.getUserId());
+        this.productPlanService.pickMaterial(pickProductMaterialDtos, AdminSessionHolder.getUserId(),
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
 
         return R.success();
     }
@@ -221,7 +222,8 @@ public class ProductPlanController {
             @ApiParam(name = "id", value = "计划单id", required = true, example = "1") @NotNull(message = "计划单id不允许为空") @RequestParam Long id,
             @ApiParam(name = "storehouseId", value = "仓库id", required = true, example = "1") @NotNull(message = "仓库id不允许为空") @RequestParam Long storehouseId
     ) {
-        List<ProductPlanMaterialOutboundDto> productPlanMaterialDto = this.productPlanService.waitForOutboundList(id, storehouseId);
+        List<ProductPlanMaterialOutboundDto> productPlanMaterialDto = this.productPlanService.waitForOutboundList(id, storehouseId,
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
         return R.success(productPlanMaterialDto);
     }
 
@@ -231,7 +233,8 @@ public class ProductPlanController {
     @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_OUTBOUND"}, logical = Logical.OR)
     public Result<String> outbound(@Validated @RequestBody ProductOutboundDto productOutboundDto) {
 
-        this.productPlanMaterialService.outbound(productOutboundDto, AdminSessionHolder.getUserId());
+        this.productPlanMaterialService.outbound(productOutboundDto, AdminSessionHolder.getUserId(),
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
 
         return R.success();
     }

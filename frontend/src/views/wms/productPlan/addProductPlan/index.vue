@@ -9,9 +9,9 @@
         <!--(form.status !== 30 && form.status !== 90 && form.status !== 0)-->
         <el-button type="info" size="mini" @click="goBack">返回</el-button>
         <el-button v-if="form.status >= 20" type="success" size="mini" @click="goPrint(form.id)">打印领料单</el-button>
-        <div v-if="form.outboundStatus === 1" class="is-warehousing">已出库</div>
-        <el-button v-else-if="form.outboundStatus === 0 && form.status >= 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_OUTBOUND'])" size="mini" type="success" style="margin-left: 20px;margin-bottom: 10px" @click="goOutWarehous(form.id)">领料出库</el-button>
-        <!-- <div v-else-if="form.status === 30" class="warehousing" @click="goOutWarehous(form.id)">领料出库</div> -->
+        <div v-if="form.outboundStatus === 1" class="is-warehousing">领料已出库</div>
+        <el-tag v-else-if="form.status === 25" type="warning" size="small">领料待仓库确认</el-tag>
+        <el-button v-if="form.status === 25 && checkPermission(['ADMIN', 'PRODUCTPLAN_OUTBOUND'])" size="mini" type="success" @click="goOutWarehous(form.id)">领料出库</el-button>
       </el-row>
       <el-row>
         <el-col :span="8">
@@ -219,7 +219,7 @@
       </el-table>
       <div style="text-align: center;margin-top: 10px">
         <el-button v-if="checkPermission(['ADMIN', 'PRODUCTPLAN_GEN']) && !readOnly" type="danger" size="mini" @click="addGenPlanDetail">派单/生成采购</el-button>
-        <el-button v-if="checkPermission(['ADMIN', 'PRODUCTPLAN_PICK_MATERIAL']) && readOnly" type="danger" size="mini" @click="pickMaterials">提交领料</el-button>
+        <el-button v-if="form.status === 20 && checkPermission(['ADMIN', 'PRODUCTPLAN_PICK_MATERIAL']) && readOnly" type="danger" size="mini" :loading="materialRequestLoading" @click="pickMaterials">提交领料申请</el-button>
         <el-button type="info" size="mini" @click="planDialog = false">返回</el-button>
         <div style="display:flex;float: right;justify-content: center;align-items: center">
           <span>状态：</span>
@@ -336,6 +336,7 @@ export default {
       page: 1, size: 10, total: 0, productPlanLoading: false, inboundStatus: '',
       specificationData: [],
       productPlanItemDtoList: [],
+      materialRequestLoading: false,
       reportDialog: false,
       reportLoading: false,
       reportGoodsName: '',
@@ -666,26 +667,27 @@ export default {
       })
     },
     // 领料
-    pickMaterials() {
-      console.log(this.productPlanItemDtoList)
-      const planDtoData = this.productPlanItemDtoList.map(item => {
-        const ObjData = {}
-        ObjData.productPlanItemId = item.id
-        ObjData.pickProductMaterialDetailDtos = item.productPlanMaterialDtoList.map(val => ({ addQuantity: val.addQuantity, productPlanItemMaterialId: val.id, skuSn: val.skuSn, goodsUnit: val.goodsUnit }))
-        return ObjData
-      })
-      console.log(planDtoData)
-      pickMaterial(planDtoData).then(res => {
-        this.$message({
-          message: '领料成功',
-          type: 'success'
-        })
-        this.getinfo()
+    async pickMaterials() {
+      const request = this.productPlanItemDtoList
+        .filter(item => item.productPlanMaterialDtoList.length > 0)
+        .map(item => ({
+          productPlanItemId: item.id,
+          pickProductMaterialDetailDtos: item.productPlanMaterialDtoList.map(material => ({
+            addQuantity: material.addQuantity,
+            productPlanItemMaterialId: material.id
+          }))
+        }))
+      this.materialRequestLoading = true
+      try {
+        await pickMaterial(request)
+        this.$message.success('领料申请已提交，待仓库确认')
         this.planDialog = false
-      }).catch(err => {
-        this.$message.error('领料失败')
-        console.log(err)
-      })
+        this.getinfo()
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.materialRequestLoading = false
+      }
     },
     selectMaterial(index, materidalIndex) {
       if (this.readOnly) {
@@ -766,8 +768,8 @@ export default {
     },
     // 入库操作
     goOutWarehous(id) {
-      this.$refs.outWarehous.dialog = true
       this.$refs.outWarehous.id = id
+      this.$refs.outWarehous.dialog = true
       // this.form.storehouseId && (this.hourseId = this.form.storehouseId)
       // this.getStoreHourseList()
 

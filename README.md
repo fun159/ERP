@@ -71,6 +71,16 @@ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-
 4. B 使用原生产计划详情的「入库」按钮确认。GET /adminapi/productPlan/waitForInboundList 返回申请编号 inboundRequestId 及本次可确认量。POST /adminapi/productPlan/inbound 的相应明细需原样传回 inboundRequestId，并确认整笔申请数量。确认后申请、库存和入库单在同一事务更新。已登记质检的明细必须有待确认申请。未登记质检的旧计划仍按原入库方式处理。
 5. 部分合格计划入库 4,980 后仍待入库，缺 20。补产后用累计质检数量更新同一条记录，再申请尚未入库的合格数量。
 
+### 生产领料申请与仓库出库
+
+已有本地数据卷执行 db/mysql/06-production-material-request.sql，刷新字典后计划列表显示「领料待仓库确认」。
+
+1. 准备一张待领料（20）的演示计划，商品用料明细含 P001。记录仓库的 P001 现存量。在详情打开「生成生产计划」，核对用料数量后点「提交领料申请」。
+2. 原 POST /adminapi/productPlan/pickMaterial 接收计划商品明细与用料明细，保存申请数量并进入「领料待仓库确认」（25）。提交前后库存相同。重复发起因状态已变化而拒绝。
+3. B 用「领料出库」权限进入同一计划详情。GET /adminapi/productPlan/waitForOutboundList 返回仓库、用料及已出库量。POST /adminapi/productPlan/outbound 的每行传 productPlanMaterialId、outboundQuantity 和 expectedOutboundQuantity。最后一项取待出库列表当时的 outboundQuantity。部分确认后再次用旧数量提交会被拒绝。
+4. 仓库确认成功才扣减库存。全部申请数量出库后，计划进入待入库（30），可登记质检。旧版本已经由「提交领料」扣过库存的计划保留既有待入库状态。若历史单据库存有差异，由 B 根据历史流水核对。
+5. 出库失败后刷新待出库列表，再核对可用量与已出库量。仓库出库单、库存流水与计划用料在同一事务提交。
+
 ### 采购审批工作流
 
 `workflow/` 包含独立的工作流后端和操作界面。需要联调时，用 `docker compose --profile workflow up -d postgres` 启动独立的 PostgreSQL。工作流服务默认使用 8089 端口。流程引擎初始化和采购审批定义部署由采购联调时完成。

@@ -55,9 +55,10 @@
         ifnull(s.stock,0) realStock
         from wms_product_plan_material t
         left join wms_spu p on p.id = t.spu_id
-        left join wms_stockpile s on s.spu_id = t.spu_id
-        WHERE 1=1   and s.sku_sn = t.sku_sn and s.storehouse_id = #{storehouseId}
-            AND t.order_sn  = #{orderSn}
+        left join wms_stockpile s on s.spu_id = t.spu_id and s.sku_sn = t.sku_sn
+            and s.tenant_id = t.tenant_id and s.storehouse_id = #{storehouseId}
+        where t.order_sn = #{orderSn} and t.tenant_id = #{tenantId}
+            and t.add_quantity > t.outbound_quantity
     </select>
 
 

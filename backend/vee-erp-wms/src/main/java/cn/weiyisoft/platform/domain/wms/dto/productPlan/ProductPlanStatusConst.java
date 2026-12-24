@@ -3,8 +3,8 @@ package cn.weiyisoft.platform.domain.wms.dto.productPlan;
 public enum ProductPlanStatusConst {
     DRAFT(0, "草稿"),
     PURCHASE_MATERIAL_ING(10, "采购原料中"),
-//    WAIT_OUTBOUND(15, "待出库"),
     WAIT_PICK_MATERIAL(20, "待领料"),
+    WAIT_MATERIAL_OUTBOUND(25, "领料待仓库确认"),
     WAIT_DELIVERY(30, "待入库"),
     FINISH(90, "完成"),
     ;
