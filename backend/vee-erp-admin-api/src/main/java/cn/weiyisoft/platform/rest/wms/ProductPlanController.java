@@ -2,6 +2,7 @@ package cn.weiyisoft.platform.rest.wms;
 
 import cn.weiyisoft.platform.aop.log.AdminLog;
 import cn.weiyisoft.platform.aop.security.AdminSessionHolder;
+import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductPlanResultDto;
 import cn.weiyisoft.platform.base.core.parameter.PageParameter;
 import cn.weiyisoft.platform.base.util.MyDateUtil;
 import cn.weiyisoft.platform.domain.cache.service.RedisService;
@@ -156,6 +157,24 @@ public class ProductPlanController {
         }
         this.productPlanService.pickMaterial(pickProductMaterialDtos, AdminSessionHolder.getUserId());
 
+        return R.success();
+    }
+
+    @GetMapping(value = "/productionResult")
+    @ApiOperation("查询生产质检记录")
+    @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_SELECT"}, logical = Logical.OR)
+    public Result<ProductPlanResultDto> productionResult(@RequestParam Long itemId) {
+        Long tenantId = AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId();
+        return R.success(this.productPlanItemService.findProductionResult(itemId, tenantId));
+    }
+
+    @AdminLog("登记生产质检")
+    @PostMapping(value = "/productionResult")
+    @ApiOperation("登记生产产量和质检结果")
+    @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_EDIT"}, logical = Logical.OR)
+    public Result<String> saveProductionResult(@Validated @RequestBody ProductPlanResultDto result) {
+        Long tenantId = AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId();
+        this.productPlanItemService.saveProductionResult(result, tenantId);
         return R.success();
     }
 

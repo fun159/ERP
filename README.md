@@ -47,6 +47,16 @@ npm run dev
 
 从「生产计划 → 生产计划」新增计划。选择「索菲雅洗手液-玫瑰香型（F001）」的 500ml 规格，数量填 5,000，点击「回车添加」，再填写生产员和日期并「提交」。在弹出的商品窗口展开洗手液行，P001 塑料瓶应显示标准数量 5,000、原料库存 1,000 和采购量 4,000。初始化配方包含 P001 一项，供三人复现计算。完整路演数据后续按小组需求补齐。
 
+### 生产质检独立验证
+
+已启动过的本地数据库先执行一次新增表脚本。首次初始化的数据库会自动加载该脚本。
+
+```powershell
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -uerp_team db_vee_erp_wf < /docker-entrypoint-initdb.d/04-production-result.sql'
+```
+
+在自己的开发库执行 `db/demo/production-result.sql`，会生成编号为 `DEMO-C-QC-01` 的待入库测试计划。打开计划详情，在商品行点「生产质检 → 登记 / 查看」，可录入实际 5,000、合格 4,980、不合格 20。保存后再打开，应能看到同一组数据。把合格数改为 4,981 再保存，系统会拒绝并保留原记录。验证数据只用于生产与质检登记。
+
 ### 采购审批工作流
 
 `workflow/` 包含独立的工作流后端和操作界面。需要联调时，用 `docker compose --profile workflow up -d postgres` 启动独立的 PostgreSQL。工作流服务默认使用 8089 端口。流程引擎初始化和采购审批定义部署由采购联调时完成。

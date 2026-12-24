@@ -9,6 +9,23 @@ export function add(data) {
   })
 }
 
+export function getProductionResult(itemId) {
+  return request({
+    url: 'adminapi/productPlan/productionResult',
+    method: 'get',
+    params: { itemId }
+  })
+}
+
+export function saveProductionResult(data) {
+  return request({
+    url: 'adminapi/productPlan/productionResult',
+    method: 'post',
+    headers: { 'Content-Type': 'application/json' },
+    data
+  })
+}
+
 export function genPlanDetail(data) {
   return request({
     url: 'adminapi/productPlan/genPlanDetail',

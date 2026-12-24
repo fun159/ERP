@@ -8,11 +8,15 @@ import cn.weiyisoft.platform.base.util.RetryUtil;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.InboundDetail;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductInboundDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductPlanInboundDetailDto;
+import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductPlanStatusConst;
 import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductPlanItemDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductPlanItemQueryDto;
+import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductPlanResultDto;
 import cn.weiyisoft.platform.domain.wms.dto.purchaseOrder.SummaryInboundQuantityDto;
+import cn.weiyisoft.platform.domain.wms.entity.ProductPlan;
 import cn.weiyisoft.platform.domain.wms.entity.ProductPlanItem;
 import cn.weiyisoft.platform.domain.wms.dao.ProductPlanItemMapper;
+import cn.weiyisoft.platform.domain.wms.dao.ProductPlanResultMapper;
 import cn.weiyisoft.platform.domain.wms.entity.PurchaseDetail;
 import com.github.pagehelper.PageHelper;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +27,7 @@ import cn.weiyisoft.platform.base.util.ParameterUtil;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 /**
 * @author lai
@@ -34,6 +39,9 @@ import java.util.List;
 public class ProductPlanItemService extends AbstractService<ProductPlanItem> {
     @Autowired
     private ProductPlanItemMapper productPlanItemMapper;
+
+    @Autowired
+    private ProductPlanResultMapper productPlanResultMapper;
 
     @Autowired
     private InboundService inboundService;
@@ -53,6 +61,40 @@ public class ProductPlanItemService extends AbstractService<ProductPlanItem> {
     @Transactional(readOnly = true)
     public List<ProductPlanItemDto> list(ProductPlanItemQueryDto productPlanItemQueryDto) {
         return this.productPlanItemMapper.list(productPlanItemQueryDto);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductPlanResultDto findProductionResult(Long itemId, Long tenantId) {
+        requireAccessibleItem(this.findById(itemId), tenantId);
+        return this.productPlanResultMapper.findByItemId(itemId);
+    }
+
+    public void saveProductionResult(ProductPlanResultDto result, Long tenantId) {
+        ProductPlanItem item = this.productPlanItemMapper.lockById(result.getProductPlanItemId());
+        requireAccessibleItem(item, tenantId);
+        ProductPlan plan = this.productPlanService.findById(item.getPlanId());
+        if (plan == null || !Objects.equals(plan.getStatus(), ProductPlanStatusConst.WAIT_DELIVERY.getStatus())) {
+            throw new BusException("生产计划需处于待入库状态才能登记质检");
+        }
+
+        BigDecimal actual = result.getActualQuantity();
+        BigDecimal qualified = result.getQualifiedQuantity();
+        BigDecimal rejected = result.getRejectedQuantity();
+        if (actual.signum() <= 0 || qualified.signum() < 0 || rejected.signum() < 0
+                || qualified.add(rejected).compareTo(actual) != 0) {
+            throw new BusException("合格数与不合格数之和必须等于实际产量");
+        }
+        if (item.getInboundQuantity() != null && qualified.compareTo(item.getInboundQuantity()) < 0) {
+            throw new BusException("合格数量不能小于已入库数量");
+        }
+
+        this.productPlanResultMapper.save(result);
+    }
+
+    private void requireAccessibleItem(ProductPlanItem item, Long tenantId) {
+        if (item == null || (tenantId != null && !Objects.equals(tenantId, item.getTenantId()))) {
+            throw new BusException("生产计划明细不存在");
+        }
     }
 
     public void deleteByPlanId(Long planId) {

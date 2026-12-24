@@ -94,6 +94,13 @@
         <el-table-column prop="specification" label="规格"/>
         <el-table-column prop="price" label="价格"/>
         <el-table-column prop="quantity" label="数量"/>
+        <el-table-column v-if="form.status === 30 || form.status === 90" label="生产质检" width="130">
+          <template slot-scope="scope">
+            <el-button type="text" :disabled="reportLoading" @click="openProductionResult(scope.row)">
+              {{ canEditProductionResult ? '登记 / 查看' : '查看' }}
+            </el-button>
+          </template>
+        </el-table-column>
         <el-table-column v-if="!readOnly" prop="quantity" label="操作">
           <template slot-scope="scope">
             <el-button
@@ -218,6 +225,36 @@
         </div>
       </div>
     </el-dialog>
+    <el-dialog
+      :append-to-body="true"
+      :visible.sync="reportDialog"
+      :close-on-click-modal="false"
+      :close-on-press-escape="!reportLoading"
+      :show-close="!reportLoading"
+      title="生产与质检记录"
+      width="560px">
+      <el-form :model="reportForm" :disabled="!canEditProductionResult || reportLoading" label-width="108px" size="small">
+        <el-form-item label="商品">
+          <span>{{ reportGoodsName }}</span>
+        </el-form-item>
+        <el-form-item label="实际产量" required>
+          <el-input-number v-model="reportForm.actualQuantity" :min="0" :precision="4" :controls="false"/>
+        </el-form-item>
+        <el-form-item label="合格数量" required>
+          <el-input-number v-model="reportForm.qualifiedQuantity" :min="0" :precision="4" :controls="false"/>
+        </el-form-item>
+        <el-form-item label="不合格数量" required>
+          <el-input-number v-model="reportForm.rejectedQuantity" :min="0" :precision="4" :controls="false"/>
+        </el-form-item>
+        <el-form-item label="质检备注">
+          <el-input v-model="reportForm.remark" type="textarea" maxlength="200" show-word-limit/>
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" :disabled="reportLoading" @click="reportDialog = false">关闭</el-button>
+        <el-button v-if="canEditProductionResult" type="primary" size="small" :loading="reportLoading" @click="submitProductionResult">保存</el-button>
+      </div>
+    </el-dialog>
     <material ref="material" :sup_this="this"/>
     <inbound ref="inbound" :sup_this="this"/>
     <outWarehous ref="outWarehous" :sup_this="this"/>
@@ -232,7 +269,7 @@ import { list } from '@/api/wms/spu'
 import { list as userList } from '@/api/user'
 import { getStockBySkuSn } from '@/api/wms/stockpile'
 // import { list as productList } from '@/api/wms/productPlan'
-import { add, edit, code, info, genPlanDetail, pickMaterial } from '@/api/wms/productPlan'
+import { add, edit, code, info, genPlanDetail, pickMaterial, getProductionResult, saveProductionResult } from '@/api/wms/productPlan'
 
 import checkPermission from '@/utils/permission'
 import material from '../material'
@@ -259,6 +296,10 @@ export default {
       page: 1, size: 10, total: 0, productPlanLoading: false, inboundStatus: '',
       specificationData: [],
       productPlanItemDtoList: [],
+      reportDialog: false,
+      reportLoading: false,
+      reportGoodsName: '',
+      reportForm: {},
       planIndex: '',
       planDialog: false,
       contractData: [],
@@ -308,8 +349,43 @@ export default {
       this.getDict('productPlan_status')
     })
   },
+  computed: {
+    canEditProductionResult() {
+      return this.form.status === 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_EDIT'])
+    }
+  },
   methods: {
     checkPermission,
+    async openProductionResult(row) {
+      this.reportLoading = true
+      try {
+        const result = await getProductionResult(row.id)
+        this.reportGoodsName = row.goodsName
+        this.reportForm = result || { productPlanItemId: row.id, rejectedQuantity: 0 }
+        this.reportDialog = true
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.reportLoading = false
+      }
+    },
+    async submitProductionResult() {
+      const { actualQuantity, qualifiedQuantity, rejectedQuantity } = this.reportForm
+      if (![actualQuantity, qualifiedQuantity, rejectedQuantity].every(Number.isFinite)) {
+        this.$message.warning('请填写实际产量、合格数量和不合格数量')
+        return
+      }
+      this.reportLoading = true
+      try {
+        await saveProductionResult(this.reportForm)
+        this.$message.success('生产质检记录已保存')
+        this.reportDialog = false
+      } catch (error) {
+        // 请求拦截器已显示错误信息，保留已输入的数据。
+      } finally {
+        this.reportLoading = false
+      }
+    },
     // 获取生产计划详情
     getinfo() {
       const _this = this
