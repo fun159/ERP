@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.ProductPlanMaterialMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.productPlanMaterial.ProductPlanMaterialDto">
+        select
+        t.*,
+        s.stock realStock
+        from wms_product_plan_material t
+        left join (select sku_sn, sum(stock) stock from wms_stockpile group by sku_sn) s on s.sku_sn = t.sku_sn
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(planItemId)">
+            AND t.plan_item_id  = #{planItemId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name  = #{goodsName}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@java.util.Objects@nonNull(standardQuantity)">
+            AND t.standard_quantity  = #{standardQuantity}
+        </if>
+        <if test="@java.util.Objects@nonNull(addQuantity)">
+            AND t.add_quantity  = #{addQuantity}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(technology)">
+            AND t.technology  = #{technology}
+        </if>
+
+    </select>
+
+    <select id="waitForOutboundList" resultType="cn.weiyisoft.platform.domain.wms.dto.productPlanMaterial.ProductPlanMaterialOutboundDto">
+        select
+        t.*,
+        p.goods_sn,
+        p.name goods_name,
+        ifnull(s.stock,0) realStock
+        from wms_product_plan_material t
+        left join wms_spu p on p.id = t.spu_id
+        left join wms_stockpile s on s.spu_id = t.spu_id
+        WHERE 1=1   and s.sku_sn = t.sku_sn and s.storehouse_id = #{storehouseId}
+            AND t.order_sn  = #{orderSn}
+    </select>
+
+
+    <select id="printlist" resultType="cn.weiyisoft.platform.domain.wms.dto.productPlanMaterial.ProductPlanMaterialDto">
+        select
+        t.*,
+        sk.retail_price price,
+        s.model
+        from wms_product_plan_material t
+        left join wms_spu s on s.id = t.spu_id
+        left join wms_sku sk on sk.sku_sn = t.sku_sn
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(planItemId)">
+            AND t.plan_item_id  = #{planItemId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name  = #{goodsName}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@java.util.Objects@nonNull(standardQuantity)">
+            AND t.standard_quantity  = #{standardQuantity}
+        </if>
+        <if test="@java.util.Objects@nonNull(addQuantity)">
+            AND t.add_quantity  = #{addQuantity}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(technology)">
+            AND t.technology  = #{technology}
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.DictMapper">
+
+
+    <select id="findDictDtos" resultType="cn.weiyisoft.platform.domain.sys.dto.DictDto">
+        select
+        *
+        from sys_dict
+        WHERE 1=1
+        AND tenant_id = #{tenantId}
+        <if test="name != null and name.trim() != ''">
+            AND name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="remark != null and remark.trim() != ''">
+            AND remark LIKE concat('%',#{remark},'%')
+        </if>
+
+    </select>
+
+</mapper>

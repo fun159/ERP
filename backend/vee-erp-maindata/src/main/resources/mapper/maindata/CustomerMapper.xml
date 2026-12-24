@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CustomerMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.customer.CustomerDto">
+        select
+        t.*,
+        (select ifnull(sum(o.total_amount - o.payed_amount) ,0) from wms_sales_order o where o.customer_id = t.id and o.payment_status != 1 and o.status not in (0,-1, 10,11)) receivable
+        from maindata_customer t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactPeople)">
+            AND t.contact_people LIKE concat('%',#{contactPeople},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(phone)">
+            AND t.phone  = #{phone}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(weixin)">
+            AND t.weixin  = #{weixin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(email)">
+            AND t.email  = #{email}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(website)">
+            AND t.website  = #{website}
+        </if>
+        <if test="@java.util.Objects@nonNull(creditAmount)">
+            AND t.credit_amount  = #{creditAmount}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(address)">
+            AND t.address  = #{address}
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark LIKE concat('%',#{remark},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(level)">
+            AND t.level  = #{level}
+        </if>
+        <if test="@java.util.Objects@nonNull(type)">
+            AND t.type  = #{type}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchTxt)">
+            AND (t.name LIKE concat('%',#{searchTxt},'%') OR t.contact_people LIKE concat('%',#{searchTxt},'%') OR t.first_pinyin LIKE concat('%',#{searchTxt},'%')  OR t.full_pinyin LIKE concat('%',#{searchTxt},'%')  OR t.phone LIKE concat('%',#{searchTxt},'%'))
+        </if>
+
+        /*数据权限*/
+        <if test="@java.util.Objects@nonNull(isBoss) and isBoss eq 0">
+
+            AND (t.belong = 0 or (t.belong =2 and t.sales_id = #{currentUserId}) or (t.belong = 3 and  EXISTS (
+            select 1 from wms_customer_user w where w.user_id = #{currentUserId} and w.customer_id=t.id
+            )) )
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CapitalAccountLogMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.capitalAccountLog.CapitalAccountLogDto">
+        select
+        t.*
+        from maindata_capital_account_log t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(accountId)">
+            AND t.account_id  = #{accountId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(accountName)">
+            AND t.account_name LIKE concat('%',#{accountName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(accountType)">
+            AND t.account_type  = #{accountType}
+        </if>
+        <if test="@java.util.Objects@nonNull(changeAmount)">
+            AND t.change_amount  = #{changeAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(balance)">
+            AND t.balance  = #{balance}
+        </if>
+        <if test="@java.util.Objects@nonNull(operateType)">
+            AND t.operate_type  = #{operateType}
+        </if>
+        <if test="@java.util.Objects@nonNull(operateTime)">
+            AND date_format(t.operate_time,'%Y-%m-%d') = #{operateTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(relateId)">
+            AND t.relate_id  = #{relateId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+        <if test="@java.util.Objects@nonNull(currencyTypeId)">
+            AND t.currency_type_id  = #{currencyTypeId}
+        </if>
+    </select>
+
+</mapper>

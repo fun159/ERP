@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: ${ERP_WF_DB_URL:jdbc:postgresql://127.0.0.1:15433/db_workflow_test}
+    username: ${ERP_WF_DB_USER:erp_workflow}
+    password: ${ERP_WF_DB_PASSWORD:}
+vee:
+  flow:
+    config:
+      api:
+        secretKey: ${ERP_WF_SECRET:erp-team-local-sign}
+        checkToken: http://127.0.0.1:8893/api/user/checkToken?token={token}
+        fileUpload: ${ERP_WF_FILE_UPLOAD:http://127.0.0.1:8893/adminapi/}
+        user-query-api: http://127.0.0.1:8893/api/user/userList?page={page}&size={size}&sort={sort}&tenantId={tenantId}
+        role-query-api: http://127.0.0.1:8893/api/role/roleList?page={page}&size={size}&sort={sort}&tenantId={tenantId}
+        organization-query-api: http://127.0.0.1:8893/api/dept/deptList?tenantId={tenantId}
+        organization-user-query-Api: http://127.0.0.1:8893/api/user/findByDeptId?tenantId={tenantId}&deptCode={deptCode}&isCascade={isCascade}

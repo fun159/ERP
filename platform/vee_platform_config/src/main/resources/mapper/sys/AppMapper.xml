@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.AppMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.sys.dto.app.AppDto">
+        select
+        t.*
+        from sys_app t
+        WHERE 1=1
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(appCode)">
+            AND t.app_code LIKE concat('%',#{appCode},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(secret)">
+            AND t.secret  = #{secret}
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark LIKE concat('%',#{remark},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.PurchaseOrderMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.purchaseOrder.PurchaseOrderDto">
+        select
+        t.*,
+        (select sum(quantity) from wms_purchase_detail d where d.order_sn = t.order_sn) total_quantity
+
+        from wms_purchase_order t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn LIKE concat('%',#{orderSn},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(userId)">
+            AND t.user_id  = #{userId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(userName)">
+            AND t.user_name LIKE concat('%',#{userName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(occurTime)">
+            AND date_format(t.occur_time,'%Y-%m-%d') = #{occurTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(supplierId)">
+            AND t.supplier_id  = #{supplierId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(supplierName)">
+            AND t.supplier_name LIKE concat('%',#{supplierName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@java.util.Objects@nonNull(paymentStatus)">
+            AND t.payment_status  = #{paymentStatus}
+        </if>
+        <if test="@java.util.Objects@nonNull(inboundStatus)">
+            AND t.inbound_status  = #{inboundStatus}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark LIKE concat('%',#{remark},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+        /*按业务时间的开始与结束来查询*/
+        <if test="@java.util.Objects@nonNull(occurTimeBegin)">
+            AND t.occur_time >= #{occurTimeBegin}
+        </if>
+        <if test="@java.util.Objects@nonNull(occurTimeEnd)">
+            AND t.occur_time &lt;= #{occurTimeEnd}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(currencyTypeId)">
+            AND t.currency_type_id  = #{currencyTypeId}
+        </if>
+        <if test="@java.util.Objects@nonNull(exchangerate)">
+            AND t.exchangerate  = #{exchangerate}
+        </if>
+
+        /*模糊搜索（小程序）*/
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND ( t.user_name LIKE concat('%',#{searchText},'%')
+                or t.supplier_name like concat('%',#{searchText},'%')
+                or exists (
+                    select 1 from wms_purchase_detail d, wms_spu p where d.spu_id = p.id and  d.order_sn = t.order_sn and
+                    (
+                        d.goods_name like concat(#{searchText},'%')
+                        or p.goods_sn like concat(#{searchText},'%')
+
+                    )
+                )
+            )
+        </if>
+
+
+
+    </select>
+
+
+    <!--采购报表-->
+     <select id="purchaseReport" resultType="cn.weiyisoft.platform.domain.wms.dto.report.PurchaseReportDto">
+
+        SELECT
+            case r.title
+                when 1 THEN '第一季度'
+                when 2 THEN '第二季度'
+                when 3 THEN '第三季度'
+                when 4 THEN '第四季度'
+                else r.title
+            end title,
+            sum(IFNULL(r.total_amount, 0)) amount
+        FROM
+            (
+                SELECT
+                    o.*,
+                    case
+                    when #{reportUnit} ='DAILY' THEN DATE_FORMAT(o.occur_time, '%Y-%m-%d')
+                    when #{reportUnit} = 'MONTHLY' then DATE_FORMAT(o.occur_time, '%Y-%m')
+                    when #{reportUnit} = 'QUARTER' then quarter(o.occur_time)
+                    END title
+
+                FROM
+                  wms_purchase_order o
+                WHERE
+                    o.tenant_id = #{tenantId}
+
+                    and o.status not in (0, 10, -1)
+                    <if test='reportUnit != null and reportUnit == "QUARTER"'>
+                        AND DATE_FORMAT(o.occur_time, '%Y') = DATE_FORMAT(now(), '%Y')
+                    </if>
+            ) r
+        GROUP BY
+            r.title
+        order by r.title desc
+
+
+    </select>
+
+    <!--应付报表-->
+    <select id="payableReport" resultType="cn.weiyisoft.platform.domain.wms.dto.report.PayableDto">
+        SELECT
+        o.supplier_id,
+        c.name supplier_name,
+        sum(o.total_amount - ifnull(o.payed_amount,0)) AS payableAmount,
+        c.phone,
+        c.header
+
+        FROM
+        wms_purchase_order o
+        left join maindata_supplier c on c.id = o.supplier_id
+        WHERE
+        1 = 1
+        AND o.tenant_id = #{tenantId}
+        and o.status not in (0, 10, -1)
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchTxt)">
+            AND (c.name LIKE concat('%',#{searchTxt},'%') or c.phone = #{searchTxt})
+        </if>
+        AND o.total_amount > o.payed_amount
+        GROUP BY
+        o.supplier_id
+    </select>
+
+</mapper>

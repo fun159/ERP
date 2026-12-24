@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.AllocationMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.allocation.AllocationDto">
+        select
+        t.*
+        from wms_allocation t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(outStorehouseId)">
+            AND t.out_storehouse_id  = #{outStorehouseId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(outStorehouseName)">
+            AND t.out_storehouse_name LIKE concat('%',#{outStorehouseName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(inStorehouseId)">
+            AND t.in_storehouse_id  = #{inStorehouseId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(inStorehouseName)">
+            AND t.in_storehouse_name  = #{inStorehouseName}
+        </if>
+        <if test="@java.util.Objects@nonNull(allocation)">
+            AND t.allocation  = #{allocation}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(allocationReason)">
+            AND t.allocation_reason  = #{allocationReason}
+        </if>
+        <if test="@java.util.Objects@nonNull(allocationTime)">
+            AND date_format(t.allocation_time,'%Y-%m-%d') = date_format(#{allocationTime},'%Y-%m-%d')
+        </if>
+        <if test="@java.util.Objects@nonNull(allocationUserId)">
+            AND t.allocation_user_id  = #{allocationUserId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(allocationUserName)">
+            AND t.allocation_user_name  = #{allocationUserName}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsSn)">
+            AND t.goods_sn  = #{goodsSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name  = #{goodsName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(barcode)">
+            AND t.barcode  = #{barcode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(stock)">
+            AND t.stock  = #{stock}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

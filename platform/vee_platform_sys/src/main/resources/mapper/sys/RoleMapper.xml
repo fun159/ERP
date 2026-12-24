@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.RoleMapper">
+
+    <select id="searchRoleList" resultType="cn.weiyisoft.platform.domain.sys.dto.RoleDto">
+        select
+        *
+        from sys_role
+
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND tenant_id  = #{tenantId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND (name LIKE concat('%', #{searchText},'%')
+              or remark like concat('%', #{searchText},'%')
+            )
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.PaymentMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.payment.PaymentDto">
+        select
+        t.*
+        from wms_payment t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(relateId)">
+            AND t.relate_id  = #{relateId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(relateOrderSn)">
+            AND t.relate_order_sn  = #{relateOrderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(relateType)">
+            AND t.relate_type  = #{relateType}
+        </if>
+        <if test="@java.util.Objects@nonNull(accountId)">
+            AND t.account_id  = #{accountId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(accountName)">
+            AND t.account_name  = #{accountName}
+        </if>
+        <if test="@java.util.Objects@nonNull(occurAmount)">
+            AND t.occur_amount  = #{occurAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(OccurTime)">
+            AND date_format(t.occur_time,'%Y-%m-%d') = #{OccurTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

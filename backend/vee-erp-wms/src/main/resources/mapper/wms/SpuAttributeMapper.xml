@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.SpuAttributeMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.spuAttribute.SpuAttributeDto">
+        select
+        t.*
+        from wms_spu_attribute t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@java.util.Objects@nonNull(attributeDefId)">
+            AND t.attribute_def_id  = #{attributeDefId}
+        </if>
+        <if test="@java.util.Objects@nonNull(attributeType)">
+            AND t.attribute_type  = #{attributeType}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(attributeName)">
+            AND t.attribute_name  = #{attributeName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(textValue)">
+            AND t.text_value  = #{textValue}
+        </if>
+        <if test="@java.util.Objects@nonNull(datetimeValue)">
+            AND date_format(t.datetime_value,'%Y-%m-%d') = #{datetimeValue}
+        </if>
+        <if test="@java.util.Objects@nonNull(amountValue)">
+            AND t.amount_value  = #{amountValue}
+        </if>
+        <if test="@java.util.Objects@nonNull(numberValue)">
+            AND t.number_value  = #{numberValue}
+        </if>
+
+    </select>
+
+</mapper>

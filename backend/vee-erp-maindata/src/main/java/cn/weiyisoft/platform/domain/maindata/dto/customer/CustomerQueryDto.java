@@ -1,0 +1,146 @@
+package cn.weiyisoft.platform.domain.maindata.dto.customer;
+
+import cn.weiyisoft.platform.domain.maindata.entity.Customer;
+import com.google.common.base.Converter;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.beans.BeanUtils;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+
+/**
+* @author lai
+* @date 2020-02-18
+*/
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Data
+@ApiModel
+public class CustomerQueryDto implements Serializable {
+
+
+    @ApiModelProperty(value = "名称")
+    private String name;
+
+    @ApiModelProperty(value = "联络人")
+    private String contactPeople;
+
+    @ApiModelProperty(value = "电话")
+    private String phone;
+
+    @ApiModelProperty(value = "微信")
+    private String weixin;
+
+    @ApiModelProperty(value = "邮箱")
+    private String email;
+
+    @ApiModelProperty(value = "网址")
+    private String website;
+
+    @ApiModelProperty(value = "授信额")
+    private BigDecimal creditAmount;
+
+    @ApiModelProperty(value = "地址")
+    private String address;
+
+    @ApiModelProperty(value = "状态(0:禁用，1：启用)")
+    private Integer status;
+
+    @ApiModelProperty(value = "备注")
+    private String remark;
+
+    @ApiModelProperty(value = "等级(1：一般客户，2：中级客户，3：大客户，4：vip客户)")
+    private Integer level;
+
+    @ApiModelProperty(value = "类型（0：最终客户，1：中间商，2：外贸公司）")
+    private Integer type;
+
+    @ApiModelProperty(value = "排序")
+    private Integer sortBy;
+
+    @ApiModelProperty(value = "是否删除")
+    private Integer isDeleted;
+
+    @ApiModelProperty(value = "首字母拼音")
+    private String firstPinyin;
+
+    @ApiModelProperty(value = "全拼音")
+    private String fullPinyin;
+
+    @ApiModelProperty(value = "创建时间")
+    private Timestamp createTime;
+
+    @ApiModelProperty(value = "更新时间")
+    private Timestamp updateTime;
+
+    @ApiModelProperty(value = "创建人")
+    private String createUserName;
+
+    @ApiModelProperty(value = "更新人")
+    private String updateUserName;
+
+    @ApiModelProperty(value = "租户id")
+    private Long tenantId;
+
+    @ApiModelProperty(value = "创建部门")
+    private String deptId;
+
+    @ApiModelProperty(value = "搜索关键字")
+    private String searchTxt;
+
+    @ApiModelProperty(value = "是否老板级别（0：否，1：是）")
+    private Integer isBoss;
+
+
+    @ApiModelProperty(value = "当前用户id")
+    private Long currentUserId;
+
+    /**
+    * 实体转dto
+    *
+    * @return
+    */
+    public Customer convertTo() {
+        return  new CustomerQueryDtoConvert().convert(this);
+    }
+
+    /**
+    * dto转实体
+    *
+    * @param customer
+    * @return
+    */
+    public static CustomerQueryDto convertFrom(Customer customer) {
+
+        CustomerQueryDto customerQueryDto = new CustomerQueryDtoConvert().reverse().convert(customer);
+
+        return customerQueryDto;
+
+    }
+
+
+    private static class CustomerQueryDtoConvert extends  Converter<CustomerQueryDto, Customer> {
+
+
+        @Override
+        protected Customer doForward(CustomerQueryDto customerQueryDto) {
+            Customer customer = new Customer();
+            BeanUtils.copyProperties(customerQueryDto, customer);
+            return customer;
+        }
+
+        @Override
+        protected CustomerQueryDto doBackward(Customer customer) {
+            CustomerQueryDto customerQueryDto = new CustomerQueryDto();
+            BeanUtils.copyProperties(customer, customerQueryDto);
+            return customerQueryDto;
+        }
+    }
+}

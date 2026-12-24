@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.MenuMapper">
+
+    <select id="findList" resultType="cn.weiyisoft.platform.domain.sys.dto.MenuDto">
+        select
+        distinct m.*
+        from sys_menu m
+        left join sys_tenant_menu tm on tm.menu_id = m.id
+        WHERE 1=1
+        <if test="includeBtn == null or includeBtn.trim() == ''">
+          and m.type != 2
+        </if>
+        <if test="name != null and name.trim() != ''">
+            AND m.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="pid != null">
+            AND m.pid =#{pid}
+        </if>
+        <if test="userId != null">
+            AND exists (
+              select 1 from sys_role_menu rm, sys_role_user ru
+              where rm.menu_id = m.id and rm.role_id = ru.role_id and ru.user_id = #{userId}
+            )
+        </if>
+
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND tm.tenant_id = #{tenantId}
+        </if>
+        order by m.sort_by asc, id asc
+
+
+    </select>
+
+</mapper>

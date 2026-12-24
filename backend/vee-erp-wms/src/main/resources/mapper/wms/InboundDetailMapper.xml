@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.InboundDetailMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.inboundDetail.InboundDetailDto">
+        select
+        t.*
+        from wms_inbound_detail t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(inboundId)">
+            AND t.inbound_id  = #{inboundId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name  = #{goodsName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsSn)">
+            AND t.goods_sn  = #{goodsSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(quantity)">
+            AND t.quantity  = #{quantity}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(storehouseId)">
+            AND t.storehouse_id  = #{storehouseId}
+        </if>
+
+    </select>
+
+</mapper>

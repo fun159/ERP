@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.SpuMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.spu.SpuDto">
+        select
+        t.*,
+        s.totalStock
+        from wms_spu t
+        left join (select spu_id, sum(ifnull(stock, 0.0)) totalStock from wms_stockpile group by spu_id) s on t.id = s.spu_id
+        left join maindata_category c on c.id = t.category_id
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullName)">
+            AND t.name = #{fullName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@java.util.Objects@nonNull(categoryId)">
+            AND t.category_id  = #{categoryId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(categoryName)">
+            AND t.category_name  = #{categoryName}
+        </if>
+        <if test="@java.util.Objects@nonNull(brandId)">
+            AND t.brand_id  = #{brandId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(brandName)">
+            AND t.brand_name  = #{brandName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsSn)">
+            AND t.goods_sn  = #{goodsSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(model)">
+            AND t.model  = #{model}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(channel)">
+            AND t.channel  = #{channel}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(imgUrl)">
+            AND t.img_url  = #{imgUrl}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchTxt)">
+            AND (
+                t.name LIKE concat('%',#{searchTxt},'%')
+                or t.goods_sn LIKE concat('%',#{searchTxt},'%')
+                or t.brand_name LIKE concat('%',#{searchTxt},'%')
+                or exists (
+                    select 1 from wms_sku k where k.spu_id = t.id and k.barcode is not null and k.barcode like  concat('%',#{searchTxt},'%')
+                )
+            )
+        </if>
+
+
+        /*数据权限*/
+        <if test="@java.util.Objects@nonNull(isBoss) and isBoss eq 0">
+            AND (EXISTS(select 1 from wms_category_user w where w.category_id=t.category_id and w.user_id= #{currentUserId})
+                or c.is_public = 1
+            )
+        </if>
+
+    </select>
+
+</mapper>

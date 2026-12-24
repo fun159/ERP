@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.contract.dao.ContractPayPlanMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.contract.dto.contractPayPlan.ContractPayPlanDto">
+        select
+        t.*
+        from contract_contract_pay_plan t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(contractId)">
+            AND t.contract_id  = #{contractId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contractSn)">
+            AND t.contract_sn  = #{contractSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(settlementRate)">
+            AND t.settlement_rate  = #{settlementRate}
+        </if>
+        <if test="@java.util.Objects@nonNull(settlementAmount)">
+            AND t.settlement_amount  = #{settlementAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(payType)">
+            AND t.pay_type  = #{payType}
+        </if>
+        <if test="@java.util.Objects@nonNull(settlementTime)">
+            AND date_format(t.settlement_time,'%Y-%m-%d') = #{settlementTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(settlementType)">
+            AND t.settlement_type  = #{settlementType}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

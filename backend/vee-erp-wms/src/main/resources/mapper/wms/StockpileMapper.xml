@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.StockpileMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.stockpile.StockpileDto">
+        select
+        t.*,
+        (t.stock * k.buy_price) as stock_cost,
+        k.alert_stock_threshold
+        from wms_stockpile t
+        left join wms_sku K on t.sku_sn = k.sku_sn
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(storehouseId)">
+            AND t.storehouse_id  = #{storehouseId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(storehouseName)">
+            AND t.storehouse_name LIKE concat('%',#{storehouseName},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND ( t.goods_name LIKE concat('%',#{searchText},'%')
+              or t.barcode  LIKE concat(#{searchText},'%')
+              or t.goods_sn LIKE concat(#{searchText},'%')
+
+            )
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsSn)">
+            AND t.goods_sn LIKE concat('%',#{goodsSn},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name LIKE concat('%',#{goodsName},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(batchSn)">
+            AND t.batch_sn  = #{batchSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(batchTime)">
+            AND date_format(t.batch_time,'%Y-%m-%d') = #{batchTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(barcode)">
+            AND t.barcode  = #{barcode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(stock)">
+            AND t.stock  = #{stock}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+        /*数据权限*/
+        <if test="@java.util.Objects@nonNull(isBoss) and isBoss eq 0">
+            AND (t.storehouse_id is null or (EXISTS(select 1 from wms_storehouse_user w where w.storehouse_id=t.storehouse_id and w.user_id= #{currentUserId})
+            or not  EXISTS(select 1 from wms_storehouse_user w where w.storehouse_id=t.storehouse_id)
+            ))
+        </if>
+
+    </select>
+
+    <select id="stockReport" resultType="cn.weiyisoft.platform.domain.wms.dto.report.StockReportDto" >
+        SELECT
+            sum(ifnull(s.stock, 0)) totalNum,
+            sum(ifnull(s.stock, 0) * ifnull(k.buy_price, 0)) totalCost
+        FROM
+            wms_stockpile s
+            left join wms_sku k on s.sku_sn = k.sku_sn
+        WHERE
+            s.tenant_id = #{tenantId}
+    </select>
+
+    <select id="topCost" resultType="cn.weiyisoft.platform.domain.wms.dto.report.StockReportTopDto" >
+        SELECT
+            s.goods_sn,
+            sum(ifnull(s.stock, 0) * ifnull(k.buy_price, 0)) totalCost,
+            sum(ifnull(s.stock, 0)) quantity,
+            min(ifnull(k.retail_price, 0)) minPrice,
+            max(ifnull(k.retail_price, 0)) maxPrice,
+            k.spu_id
+        FROM
+            wms_stockpile s
+        LEFT JOIN wms_sku k ON k.sku_sn = s.sku_sn
+        WHERE
+            s.tenant_id = #{tenantId}
+        GROUP BY
+            k.spu_id
+        ORDER BY
+            totalCost DESC
+        LIMIT 10
+    </select>
+
+    <select id="searchBySpu" resultType="cn.weiyisoft.platform.domain.wms.dto.stockpile.StockBySpuDto">
+        select p.id spuId,
+            p.name goodsName,
+            p.goods_unit goodsUnit,
+            p.goods_sn goodsSn,
+            sum(ifnull(s.stock, 0)) quantity,
+            p.img_url as pic,
+            e.execeed_threshold
+
+        from wms_spu p left join wms_stockpile s on s.spu_id = p.id
+            left join (
+            select distinct (stock.spu_id), 1 as execeed_threshold
+            from wms_sku sku,
+            (
+                select sum(a.stock) as quality,
+                    spu_id,
+                    a.goods_sn,
+                    a.barcode
+                from wms_stockpile a group by a.spu_id, a.goods_sn, a.barcode) stock
+                where sku.spu_id = stock.spu_id
+                and sku.barcode = stock.barcode
+            ) e
+        on e.spu_id = p.id
+        where s.tenant_id = #{tenantId}
+
+        <if test="storehouseId != null and storehouseId != ''">
+            AND s.storehouse_id =#{storehouseId}
+        </if>
+
+        <if test="searchTxt != null and searchTxt != ''">
+            AND (s.goods_sn LIKE concat('%',#{searchTxt},'%') or s.barcode LIKE concat('%',#{searchTxt},'%') or s.goods_name LIKE concat('%',#{searchTxt},'%'))
+        </if>
+
+        group by p.id, p.name, p.goods_sn
+    </select>
+
+    <update id="updateSpuInfo" >
+        update wms_stockpile  s, wms_sku k
+        set s.specification = k.specification, s.goods_name = k.goods_name, s.barcode = k.barcode
+        where s.sku_sn = k.sku_sn
+        and k.sku_sn in
+        <foreach collection="skuSnSet" item="skuSn" open="(" close=")" separator=",">
+            #{skuSn}
+        </foreach>
+    </update>
+
+</mapper>

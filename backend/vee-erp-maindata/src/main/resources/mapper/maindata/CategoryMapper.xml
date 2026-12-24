@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CategoryMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.category.CategoryDto">
+        select
+        t.*
+        from maindata_category t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(code)">
+            AND t.code  = #{code}
+        </if>
+        <if test="@java.util.Objects@nonNull(pid)">
+            AND t.pid  = #{pid}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+    </select>
+
+
+    <update id="batchUpdateIsPublic">
+        update  maindata_category set is_public = #{isPublic} where id in
+        <foreach collection="categoryIds" item="id" close=")" open="(" separator="," >
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>

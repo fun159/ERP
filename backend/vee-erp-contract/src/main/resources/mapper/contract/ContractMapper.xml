@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.contract.dao.ContractMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.contract.dto.contract.ContractDto">
+        select
+        t.*
+        from contract_contract t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contractSn)">
+            AND t.contract_sn LIKE concat('%',#{contractSn},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(type)">
+            AND t.type  = #{type}
+        </if>
+        <if test="@java.util.Objects@nonNull(totalAmount)">
+            AND t.total_amount  = #{totalAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(payedAmount)">
+            AND t.payed_amount  = #{payedAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(shouldPayAmount)">
+            AND t.should_pay_amount  = #{shouldPayAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptName)">
+            AND t.dept_name  = #{deptName}
+        </if>
+        <if test="@java.util.Objects@nonNull(userId)">
+            AND t.user_id  = #{userId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(userName)">
+            AND t.user_name  = #{userName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(partya)">
+            AND t.partya  = #{partya}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(partyb)">
+            AND t.partyb  = #{partyb}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(partyaManager)">
+            AND t.partya_manager  = #{partyaManager}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(partyaPhone)">
+            AND t.partya_phone  = #{partyaPhone}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(partybManager)">
+            AND t.partyb_manager  = #{partybManager}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(partybPhome)">
+            AND t.partyb_phome  = #{partybPhome}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(receiveDeadline)">
+            AND t.receive_deadline  = #{receiveDeadline}
+        </if>
+        <if test="@java.util.Objects@nonNull(signTime)">
+            AND date_format(t.sign_time,'%Y-%m-%d') = #{signTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contractContent)">
+            AND t.contract_content  = #{contractContent}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(phone)">
+            AND t.phone  = #{phone}
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+
+    </select>
+
+</mapper>

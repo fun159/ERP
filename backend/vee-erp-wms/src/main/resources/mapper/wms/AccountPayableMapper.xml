@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.AccountPayableMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.accountPayable.AccountPayableDto">
+        select
+        t.*
+        from wms_account_payable t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(supplierId)">
+            AND t.supplier_id  = #{supplierId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(supplierName)">
+            AND t.supplier_name  = #{supplierName}
+        </if>
+        <if test="@java.util.Objects@nonNull(purchaserId)">
+            AND t.purchaser_id  = #{purchaserId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(purchaserUserName)">
+            AND t.purchaser_user_name  = #{purchaserUserName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactUserName)">
+            AND t.contact_user_name  = #{contactUserName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactPhone)">
+            AND t.contact_phone  = #{contactPhone}
+        </if>
+        <if test="@java.util.Objects@nonNull(periodMonths)">
+            AND t.period_months  = #{periodMonths}
+        </if>
+        <if test="@java.util.Objects@nonNull(openBalance)">
+            AND t.open_balance  = #{openBalance}
+        </if>
+        <if test="@java.util.Objects@nonNull(closeBalance)">
+            AND t.close_balance  = #{closeBalance}
+        </if>
+        <if test="@java.util.Objects@nonNull(purchaseAmount)">
+            AND t.purchase_amount  = #{purchaseAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(adjustAccount)">
+            AND t.adjust_account  = #{adjustAccount}
+        </if>
+        <if test="@java.util.Objects@nonNull(currentPayable)">
+            AND t.current_payable  = #{currentPayable}
+        </if>
+        <if test="@java.util.Objects@nonNull(twoMonthPayable)">
+            AND t.two_month_payable  = #{twoMonthPayable}
+        </if>
+        <if test="@java.util.Objects@nonNull(threeMonthPayable)">
+            AND t.three_month_payable  = #{threeMonthPayable}
+        </if>
+        <if test="@java.util.Objects@nonNull(overPeriodMonth)">
+            AND t.over_period_month  = #{overPeriodMonth}
+        </if>
+        <if test="@java.util.Objects@nonNull(accountPeriod)">
+            AND date_format(t.account_period,'%Y-%m') = date_format(#{accountPeriod},'%Y-%m')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

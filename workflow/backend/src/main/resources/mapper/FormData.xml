@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="de.jonashackt.springbootvuejs.service">
+    <resultMap id="formDataResult" type="de.jonashackt.springbootvuejs.domain.FormData">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="process_instance_id" property="processInstanceId" javaType="java.lang.String"/>
+        <result column="form_id" property="formId" javaType="java.lang.Long"/>
+        <result column="task_id" property="taskId" javaType="java.lang.String"/>
+        <result column="form_data" property="formData" javaType="java.lang.String"/>
+    </resultMap>
+
+    <select id="queryFormData" parameterType="map" resultMap="formDataResult">
+        select * from form_data
+        <where>
+            form_id = #{formId}
+            and tenant_id = #{tenantId}
+            <if test="filter != null">
+                ${filter}
+            </if>
+        </where>
+        <if test="orderBy != null">
+            order by ${orderBy}
+        </if>
+    </select>
+</mapper>

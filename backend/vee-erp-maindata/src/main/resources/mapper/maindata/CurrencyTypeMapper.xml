@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CurrencyTypeMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.currencyType.CurrencyTypeDto">
+        select
+        t.*
+        from maindata_currency_type t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(currencyType)">
+            AND t.currency_type = #{currencyType}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(currencyFlag)">
+            AND t.currency_flag = #{currencyFlag}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDefault)">
+            AND t.is_default = #{isDefault}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id = #{deptId}
+        </if>
+
+    </select>
+
+    <select id="getCurrencyTypeByName" resultType="cn.weiyisoft.platform.domain.maindata.dto.currencyType.CurrencyTypeDto">
+        select *
+        from maindata_currency_type
+        WHERE name = #{name} and is_deleted=0
+    </select>
+
+    <update id="editByDeleteIds">
+        update maindata_currency_type
+        set is_deleted=1
+        where id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="updateIsDefault">
+        update maindata_currency_type set is_default=0 WHERE is_deleted=0
+    </update>
+
+    <update id="updateExchangerateById">
+        update maindata_currency_type set exchangerate=#{exchangerate} WHERE id=#{currencyTypeId}
+    </update>
+</mapper>

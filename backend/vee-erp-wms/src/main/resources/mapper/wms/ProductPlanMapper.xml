@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.ProductPlanMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductPlanDto">
+        select
+        t.*
+        from wms_product_plan t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn LIKE concat('%',#{orderSn},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(producerId)">
+            AND t.producer_id  = #{producerId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(producer)">
+            AND t.producer LIKE concat('%',#{producer},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(planTime)">
+            AND date_format(t.plan_time,'%Y-%m-%d') = #{planTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+    </select>
+
+</mapper>

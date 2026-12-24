@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.UnitConversionMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.unitConversion.UnitConversionDto">
+        select
+        t.*
+        from wms_unit_conversion t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(unit)">
+            AND t.unit  = #{unit}
+        </if>
+        <if test="@java.util.Objects@nonNull(conversion)">
+            AND t.conversion  = #{conversion}
+        </if>
+        <if test="@java.util.Objects@nonNull(isMin)">
+            AND t.is_min  = #{isMin}
+        </if>
+
+    </select>
+
+</mapper>

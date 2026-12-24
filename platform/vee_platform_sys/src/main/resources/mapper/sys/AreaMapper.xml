@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.AreaMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.sys.dto.area.AreaDto">
+        select
+        t.*
+        from sys_area t
+        WHERE 1=1
+
+        <if test="@java.util.Objects@nonNull(pid)">
+            AND t.pid  = #{pid}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(shortname)">
+            AND t.shortname  = #{shortname}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(mergerName)">
+            AND t.merger_name  = #{mergerName}
+        </if>
+        <if test="@java.util.Objects@nonNull(level)">
+            AND t.level  = #{level}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(pinyin)">
+            AND t.pinyin  = #{pinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(code)">
+            AND t.code  = #{code}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(zipCode)">
+            AND t.zip_code  = #{zipCode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(first)">
+            AND t.first  = #{first}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(lng)">
+            AND t.lng  = #{lng}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(lat)">
+            AND t.lat  = #{lat}
+        </if>
+
+    </select>
+
+</mapper>

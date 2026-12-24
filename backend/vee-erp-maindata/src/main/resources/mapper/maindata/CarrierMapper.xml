@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CarrierMapper">
+
+    <!-- 租户条件始终生效，缺少租户时不匹配任何记录。 -->
+    <sql id="activeInTenant">
+        tenant_id = #{tenantId,jdbcType=BIGINT} AND is_deleted = 0
+    </sql>
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.carrier.CarrierDto">
+        SELECT t.*
+        FROM maindata_carrier t
+        WHERE <include refid="activeInTenant"/>
+        <if test="name != null and name.trim() != ''">
+            AND t.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="contactPeople != null and contactPeople.trim() != ''">
+            AND t.contact_people LIKE CONCAT('%', #{contactPeople}, '%')
+        </if>
+        <if test="phone != null and phone.trim() != ''">
+            AND t.phone = #{phone}
+        </if>
+        <if test="status != null">
+            AND t.status = #{status}
+        </if>
+        <if test="searchTxt != null and searchTxt.trim() != ''">
+            <bind name="keyword" value="'%' + searchTxt.trim() + '%'"/>
+            AND (t.name LIKE #{keyword}
+              OR t.contact_people LIKE #{keyword}
+              OR t.phone LIKE #{keyword}
+              OR t.first_pinyin LIKE #{keyword}
+              OR t.full_pinyin LIKE #{keyword})
+        </if>
+        ORDER BY t.id DESC
+    </select>
+
+    <select id="findByIdForTenant" resultType="cn.weiyisoft.platform.domain.maindata.entity.Carrier">
+        SELECT * FROM maindata_carrier
+        WHERE <include refid="activeInTenant"/> AND id = #{id}
+    </select>
+
+    <update id="updateForTenant">
+        UPDATE maindata_carrier
+        <set>
+            name = #{carrier.name},
+            contact_people = #{carrier.contactPeople},
+            phone = #{carrier.phone},
+            <if test="carrier.weixin != null">weixin = #{carrier.weixin},</if>
+            <if test="carrier.email != null">email = #{carrier.email},</if>
+            <if test="carrier.address != null">address = #{carrier.address},</if>
+            <if test="carrier.status != null">status = #{carrier.status},</if>
+            <if test="carrier.remark != null">remark = #{carrier.remark},</if>
+            <if test="carrier.sortBy != null">sort_by = #{carrier.sortBy},</if>
+            first_pinyin = #{carrier.firstPinyin},
+            full_pinyin = #{carrier.fullPinyin},
+            update_user_name = #{carrier.updateUserName},
+            update_time = CURRENT_TIMESTAMP
+        </set>
+        WHERE <include refid="activeInTenant"/> AND id = #{carrier.id}
+    </update>
+
+    <update id="logicalDeleteByIdsForTenant">
+        UPDATE maindata_carrier
+        SET is_deleted = 1, update_user_name = #{updateUserName}, update_time = CURRENT_TIMESTAMP
+        WHERE <include refid="activeInTenant"/>
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">
+                AND id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </update>
+
+</mapper>

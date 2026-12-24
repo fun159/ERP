@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.ProductConfigMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.productConfig.ProductConfigDto">
+        select
+        t.*,
+        p.name goods_name
+        from wms_product_config t
+        left join wms_spu p on p.id = t.spu_id
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND (
+                p.goods_sn LIKE concat(#{searchText},'%')
+                or p.name LIKE concat('%',#{searchText},'%')
+            )
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification LIKE concat('%',#{specification},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+    </select>
+
+</mapper>

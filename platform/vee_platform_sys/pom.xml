@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>vee_platform</artifactId>
+        <groupId>cn.weiyisoft.platform</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>vee_platform_sys</artifactId>
+
+
+    <properties>
+        <aliyun-oss-version>2.5.0</aliyun-oss-version>
+    </properties>
+
+    <dependencies>
+
+        <dependency>
+            <artifactId>vee_platform_base</artifactId>
+            <groupId>cn.weiyisoft.platform</groupId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <dependency>
+            <artifactId>vee_platform_config</artifactId>
+            <groupId>cn.weiyisoft.platform</groupId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <dependency>
+            <artifactId>vee_platform_3thapi</artifactId>
+            <groupId>cn.weiyisoft.platform</groupId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+
+
+
+        <!--阿里云sku-->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>aliyun-java-sdk-core</artifactId>
+            <version>4.0.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>aliyun-java-sdk-ecs</artifactId>
+            <version>4.11.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.aliyun.oss</groupId>
+            <artifactId>aliyun-sdk-oss</artifactId>
+            <version>${aliyun-oss-version}</version>
+        </dependency>
+    </dependencies>
+
+
+</project>

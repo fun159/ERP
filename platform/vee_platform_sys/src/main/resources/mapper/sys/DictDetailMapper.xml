@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.DictDetailMapper">
+
+
+    <select id="findDictDetailDtos" resultType="cn.weiyisoft.platform.domain.sys.dto.DictDetailDto">
+        select
+        dd.*, d.name as dict_name
+        from sys_dict_detail dd, sys_dict d
+        WHERE 1=1
+        and dd.dict_id = d.id
+        <if test="name != null and name.trim() != ''">
+            AND d.name = #{name}
+        </if>
+
+    </select>
+
+</mapper>

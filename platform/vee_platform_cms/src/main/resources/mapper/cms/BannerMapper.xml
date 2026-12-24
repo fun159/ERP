@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.cms.dao.BannerMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.cms.dto.banner.BannerDto">
+        select
+        t.*,
+        p.name position_name
+        from cms_banner t
+        left join cms_view_position p on p.code = t.position_code and p.lan = t.lan and p.is_deleted = 0 and t.tenant_id = p.tenant_id
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(positionCode)">
+            AND t.position_code  = #{positionCode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(url)">
+            AND t.url  = #{url}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(img)">
+            AND t.img  = #{img}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remarks)">
+            AND t.remarks  = #{remarks}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(lan)">
+            AND t.lan  = #{lan}
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+**/node_modules*/
+**/target/
+**/dist/
+**/.idea/
+**/.vscode/
+*.iml
+*.log
+*.class
+.DS_Store
+Thumbs.db
+**/.workflow-local/
+**/application-local.*
+**/user.local.json
+**/mysql.local.json

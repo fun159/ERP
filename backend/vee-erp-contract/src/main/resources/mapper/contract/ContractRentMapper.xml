@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.contract.dao.ContractRentMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.contract.dto.contractRent.ContractRentDto">
+        select
+        t.*
+        from contract_contract_rent t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(contractId)">
+            AND t.contract_id  = #{contractId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contractName)">
+            AND t.contract_name LIKE concat('%',#{contractName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(year)">
+            AND t.year  = #{year}
+        </if>
+        <if test="@java.util.Objects@nonNull(month)">
+            AND t.month  = #{month}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(rentAmount)">
+            AND t.rent_amount  = #{rentAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(warterFee)">
+            AND t.warter_fee  = #{warterFee}
+        </if>
+        <if test="@java.util.Objects@nonNull(electricityFee)">
+            AND t.electricity_fee  = #{electricityFee}
+        </if>
+        <if test="@java.util.Objects@nonNull(payTime)">
+            AND date_format(t.pay_time,'%Y-%m-%d') = #{payTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND (
+              t.name LIKE concat('%',#{searchText},'%')
+              or t.contract_name like concat('%', #{searchText}, '%')
+            )
+        </if>
+
+    </select>
+
+    <select id="contractRentSum" resultType="cn.weiyisoft.platform.domain.contract.dto.contractRent.ContractRentDto">
+        select
+        sum(ifnull(t.rent_amount, 0)) rent_amount,
+        sum(ifnull(t.warter_fee, 0)) warter_fee,
+        sum(ifnull(t.electricity_fee, 0)) electricity_fee,
+        sum(ifnull(t.hot_water_fee, 0)) hotWaterFee,
+        sum(ifnull(t.tax_fee, 0)) taxFee,
+        sum(ifnull(t.manager_fee, 0)) managerFee,
+        sum(ifnull(t.other_fee, 0)) otherFee,
+        sum(ifnull(t.total, 0)) total
+        from contract_contract_rent t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(contractId)">
+            AND t.contract_id  = #{contractId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contractName)">
+            AND t.contract_name LIKE concat('%',#{contractName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(year)">
+            AND t.year  = #{year}
+        </if>
+        <if test="@java.util.Objects@nonNull(month)">
+            AND t.month  = #{month}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(rentAmount)">
+            AND t.rent_amount  = #{rentAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(warterFee)">
+            AND t.warter_fee  = #{warterFee}
+        </if>
+        <if test="@java.util.Objects@nonNull(electricityFee)">
+            AND t.electricity_fee  = #{electricityFee}
+        </if>
+        <if test="@java.util.Objects@nonNull(payTime)">
+            AND date_format(t.pay_time,'%Y-%m-%d') = #{payTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND (
+              t.name LIKE concat('%',#{searchText},'%')
+              or t.contract_name like concat('%', #{searchText}, '%')
+            )
+        </if>
+
+    </select>
+
+</mapper>

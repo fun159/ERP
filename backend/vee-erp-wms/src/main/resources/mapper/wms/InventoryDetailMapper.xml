@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.InventoryDetailMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.inventoryDetail.InventoryDetailDto">
+        select
+        t.*
+        from wms_inventory_detail t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(inventorySn)">
+            AND t.inventory_sn  = #{inventorySn}
+        </if>
+        <if test="@java.util.Objects@nonNull(inventoryId)">
+            AND t.inventory_id  = #{inventoryId}
+        </if>
+        <if test="@java.util.Objects@nonNull(storehouseId)">
+            AND t.storehouse_id  = #{storehouseId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(storehouseName)">
+            AND t.storehouse_name  = #{storehouseName}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsSn)">
+            AND t.goods_sn  = #{goodsSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name LIKE concat('%',#{goodsName},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(barcode)">
+            AND t.barcode  = #{barcode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(quantity1)">
+            AND t.quantity1  = #{quantity1}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(unit1)">
+            AND t.unit1  = #{unit1}
+        </if>
+        <if test="@java.util.Objects@nonNull(quantity2)">
+            AND t.quantity2  = #{quantity2}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(unit2)">
+            AND t.unit2  = #{unit2}
+        </if>
+        <if test="@java.util.Objects@nonNull(originQuantity)">
+            AND t.origin_quantity  = #{originQuantity}
+        </if>
+        <if test="@java.util.Objects@nonNull(different)">
+            AND t.different  = #{different}
+        </if>
+        <if test="@java.util.Objects@nonNull(salesDiff)">
+            AND t.sales_diff  = #{salesDiff}
+        </if>
+        <if test="@java.util.Objects@nonNull(costDiff)">
+            AND t.cost_diff  = #{costDiff}
+        </if>
+        <if test="@java.util.Objects@nonNull(type)">
+            AND t.type  = #{type}
+        </if>
+
+    </select>
+
+</mapper>

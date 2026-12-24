@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.DeptMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.sys.dto.dept.DeptDto">
+        select
+        t.*
+        from sys_dept t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id  = #{tenantId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(code)">
+            AND t.code  = #{code}
+        </if>
+        <if test="@java.util.Objects@nonNull(pid)">
+            AND t.pid  = #{pid}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(level)">
+            AND t.level  = #{level}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark LIKE concat('%',#{remark},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(startTime)">
+            AND t.create_time >= #{startTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(endTime)">
+            AND t.create_time &lt;= #{endTime}
+        </if>
+
+        order by t.sort_by asc
+
+    </select>
+
+</mapper>

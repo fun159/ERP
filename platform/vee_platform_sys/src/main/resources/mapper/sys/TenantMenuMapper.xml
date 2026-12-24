@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.TenantMenuMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.sys.dto.tenantMenu.TenantMenuDto">
+        select
+        t.*
+        from sys_tenant_menu t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(menuId)">
+            AND t.menu_id  = #{menuId}
+        </if>
+
+    </select>
+
+</mapper>

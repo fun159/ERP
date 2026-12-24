@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.StockpileLogMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.stockpileLog.StockpileLogDto">
+        select
+        t.*
+        from wms_stockpile_log t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(stockpileId)">
+            AND t.stockpile_id  = #{stockpileId}
+        </if>
+        <if test="@java.util.Objects@nonNull(storehouseId)">
+            AND t.storehouse_id  = #{storehouseId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(storehouseName)">
+            AND t.storehouse_name  = #{storehouseName}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsSn)">
+            AND t.goods_sn  = #{goodsSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name  = #{goodsName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(batchSn)">
+            AND t.batch_sn  = #{batchSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(barcode)">
+            AND t.barcode  = #{barcode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(changeStock)">
+            AND t.change_stock  = #{changeStock}
+        </if>
+        <if test="@java.util.Objects@nonNull(stock)">
+            AND t.stock  = #{stock}
+        </if>
+        <if test="@java.util.Objects@nonNull(operateType)">
+            AND t.operate_type  = #{operateType}
+        </if>
+        <if test="@java.util.Objects@nonNull(operateTime)">
+            AND date_format(t.operate_time,'%Y-%m-%d') = #{operateTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(relateId)">
+            AND t.relate_id  = #{relateId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+
+    </select>
+
+</mapper>

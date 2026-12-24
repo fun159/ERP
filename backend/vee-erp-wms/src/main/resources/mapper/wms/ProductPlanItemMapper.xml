@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.ProductPlanItemMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductPlanItemDto">
+        select
+        t.*,
+        p.name goods_name
+        from wms_product_plan_item t
+        left join wms_spu p on p.id = t.spu_id
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(planId)">
+            AND t.plan_id  = #{planId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(model)">
+            AND t.model  = #{model}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(price)">
+            AND t.price  = #{price}
+        </if>
+        <if test="@java.util.Objects@nonNull(quantity)">
+            AND t.quantity  = #{quantity}
+        </if>
+
+    </select>
+
+    <select id="waitForInboundList" resultType="cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductPlanInboundDetailDto">
+        select
+        t.*,
+        p.goods_sn,
+        p.name goods_name,
+        ifnull(s.stock,0) stock
+        from wms_product_plan_item t
+        left join wms_spu p on p.id = t.spu_id
+        left join wms_stockpile s on s.spu_id = t.spu_id and s.sku_sn = t.sku_sn and s.storehouse_id = #{storehouseId}
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(productPlanId)">
+            AND t.plan_id  = #{productPlanId}
+        </if>
+    </select>
+
+</mapper>

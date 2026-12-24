@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.TenantMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.sys.dto.tenant.TenantDto">
+        select
+        t.*
+        from sys_tenant t
+        WHERE 1=1
+            AND t.is_deleted = 0
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(code)">
+            AND t.code  = #{code}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name  = #{name}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND (t.name  LIKE concat('%', #{searchText},'%')
+                or t.first_pinyin LIKE concat(#{searchText},'%')
+                or t.full_pinyin LIKE concat(#{searchText},'%')
+
+            )
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(logo)">
+            AND t.logo  = #{logo}
+        </if>
+        <if test="@java.util.Objects@nonNull(industryId)">
+            AND t.industry_id  = #{industryId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(industryName)">
+            AND t.industry_name LIKE concat('%',#{industryName},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(address)">
+            AND t.address  = #{address}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(companyPhone)">
+            AND t.company_phone  = #{companyPhone}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(delegate)">
+            AND t.delegate  = #{delegate}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(payAccount)">
+            AND t.pay_account  = #{payAccount}
+        </if>
+        <if test="@java.util.Objects@nonNull(isExperience)">
+            AND t.is_experience  = #{isExperience}
+        </if>
+        <if test="@java.util.Objects@nonNull(isTrial)">
+            AND t.is_trial  = #{isTrial}
+        </if>
+        <if test="@java.util.Objects@nonNull(expiredAt)">
+            AND date_format(t.expired_at,'%Y-%m-%d') = #{expiredAt}
+        </if>
+        <if test="@java.util.Objects@nonNull(payType)">
+            AND t.pay_type  = #{payType}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(mobile)">
+            AND t.mobile  = #{mobile}
+        </if>
+
+    </select>
+
+    <select id="monthlyTenantQuantity" resultType="cn.weiyisoft.platform.domain.sys.dto.tenant.CentreReportTenantDto">
+        SELECT
+            COUNT(1) tenantQuantity,
+            date_format(t.create_time,'%Y-%m')  yearMonth
+            FROM sys_tenant t
+        GROUP BY date_format(t.create_time,'%Y-%m')
+    </select>
+
+    <select id="tenantCountMonth"  resultType="cn.weiyisoft.platform.domain.sys.dto.tenant.CentreReportTenantDto">
+       SELECT
+            COUNT(1) tenantQuantity
+            FROM sys_tenant t
+         WHERE is_deleted=0 and date_format(t.create_time,'%Y-%m') &lt;= #{date}
+    </select>
+
+</mapper>

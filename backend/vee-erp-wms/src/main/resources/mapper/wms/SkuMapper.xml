@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.SkuMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.sku.SkuDto">
+        select
+        t.*,
+        s.totalStock
+        from wms_sku t
+        left join (select sku_sn, sum(ifnull(stock, 0.0)) totalStock from wms_stockpile group by sku_sn ) s on s.sku_sn = t.sku_sn
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name LIKE concat('%',#{goodsName},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(barcode)">
+            AND t.barcode  = #{barcode}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification LIKE concat('%',#{specification},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(retailPrice)">
+            AND t.retail_price  = #{retailPrice}
+        </if>
+        <if test="@java.util.Objects@nonNull(buyPrice)">
+            AND t.buy_price  = #{buyPrice}
+        </if>
+        <if test="@java.util.Objects@nonNull(batchPrice)">
+            AND t.batch_price  = #{batchPrice}
+        </if>
+        <if test="@java.util.Objects@nonNull(weight)">
+            AND t.weight  = #{weight}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+
+    </select>
+
+
+
+</mapper>

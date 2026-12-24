@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CapitalAccountMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.capitalAccount.CapitalAccountDto">
+        select
+        t.*
+        from maindata_capital_account t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(balance)">
+            AND t.balance  = #{balance}
+        </if>
+        <if test="@java.util.Objects@nonNull(type)">
+            AND t.type  = #{type}
+        </if>
+        <if test="@java.util.Objects@nonNull(initalBalance)">
+            AND t.inital_balance  = #{initalBalance}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(cardNo)">
+            AND t.card_no  = #{cardNo}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(cardName)">
+            AND t.card_name  = #{cardName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(cardBank)">
+            AND t.card_bank  = #{cardBank}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+        <if test="@java.util.Objects@nonNull(currencyTypeId)">
+            AND t.currency_type_id  = #{currencyTypeId}
+        </if>
+    </select>
+
+</mapper>

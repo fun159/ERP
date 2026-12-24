@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.InventoryMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.inventory.InventoryDto">
+        select
+        t.*
+        from wms_inventory t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(inventorySn)">
+            AND t.inventory_sn  = #{inventorySn}
+        </if>
+        <if test="@java.util.Objects@nonNull(storehouseId)">
+            AND t.storehouse_id  = #{storehouseId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(storehouseName)">
+            AND t.storehouse_name  = #{storehouseName}
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(createby)">
+            AND t.createby  = #{createby}
+        </if>
+        <if test="@java.util.Objects@nonNull(createdate)">
+            AND date_format(t.createdate,'%Y-%m-%d') = #{createdate}
+        </if>
+
+    </select>
+
+    <select id="inventoryReport" resultType="cn.weiyisoft.platform.domain.wms.dto.inventory.InventoryReportDto">
+        select
+        DATE_FORMAT( createdate, "%Y-%m-%d" ) inventoryDate
+        from wms_inventory
+        WHERE 1=1
+        and tenant_id = #{tenantId}
+
+        <if test="@java.util.Objects@nonNull(status)">
+            AND status = #{status}
+        </if>
+        group by DATE_FORMAT( createdate, "%Y-%m-%d" )
+        order by createdate desc
+    </select>
+
+
+    <select id="dailyInventory" resultType="cn.weiyisoft.platform.domain.wms.entity.Inventory">
+        select
+        *
+        from wms_inventory
+        WHERE 1=1
+        and tenant_id = #{tenantId}
+
+        <if test="@java.util.Objects@nonNull(status)">
+            AND status = #{status}
+        </if>
+        and #{inventoryDate} = DATE_FORMAT( createdate, "%Y-%m-%d" )
+
+    </select>
+
+</mapper>

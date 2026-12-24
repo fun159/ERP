@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.cms.dao.ArticleColumnMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.cms.dto.articleColumn.ArticleColumnDto">
+        select
+        t.*
+        from cms_article_column t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(columnId)">
+            AND t.column_id  = #{columnId}
+        </if>
+        <if test="@java.util.Objects@nonNull(articleId)">
+            AND t.article_id  = #{articleId}
+        </if>
+
+    </select>
+
+    <select id="findColumnByArticleId" resultType="cn.weiyisoft.platform.domain.cms.dto.columnItem.ColumnItemDto">
+        select c.* from cms_column_item c where exists(
+            select 1 from cms_article_column ac where ac.column_id = c.id and ac.article_id = #{articleId}
+        )
+
+    </select>
+
+</mapper>

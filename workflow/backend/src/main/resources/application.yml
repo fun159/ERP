@@ -1,0 +1,24 @@
+server:
+  port: ${ERP_WF_PORT:8089}
+spring:
+  profiles:
+    active: test
+  flyway:
+    enabled: false
+    baseline-on-migrate: off
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        temp:
+          use_jdbc_metadata_defaults: false
+    hibernate:
+      ddl-auto: update
+  servlet:
+    multipart:
+      enabled: on
+      file-size-threshold: 2KB
+      max-file-size: 200MB
+      max-request-size: 250MB
+mybatis:
+  mapper-locations: classpath:mapper/*.xml

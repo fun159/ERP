@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.AccountReceivableDetailMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.accountReceivableDetail.AccountReceivableDetailDto">
+        select
+        t.*
+        from wms_account_receivable_detail t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(customerId)">
+            AND t.customer_id  = #{customerId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(customerName)">
+            AND t.customer_name  = #{customerName}
+        </if>
+        <if test="@java.util.Objects@nonNull(salesId)">
+            AND t.sales_id  = #{salesId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(salesUserName)">
+            AND t.sales_user_name  = #{salesUserName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactUserName)">
+            AND t.contact_user_name  = #{contactUserName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactPhone)">
+            AND t.contact_phone  = #{contactPhone}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(orderDateTime)">
+            AND date_format(t.order_date_time,'%Y-%m-%d') = #{orderDateTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(receivableDateTime)">
+            AND date_format(t.receivable_date_time,'%Y-%m-%d') = #{receivableDateTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(perioDays)">
+            AND t.perio_days  = #{perioDays}
+        </if>
+        <if test="@java.util.Objects@nonNull(salesAmount)">
+            AND t.sales_amount  = #{salesAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(adjustAccount)">
+            AND t.adjust_account  = #{adjustAccount}
+        </if>
+        <if test="@java.util.Objects@nonNull(remainAmount)">
+            AND t.remain_amount  = #{remainAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(overPeriodDays)">
+            AND t.over_period_days  = #{overPeriodDays}
+        </if>
+        <if test="@java.util.Objects@nonNull(accountPeriod)">
+            AND date_format(t.account_period,'%Y-%m') = date_format(#{accountPeriod},'%Y-%m')
+        </if>
+        <if test="@java.util.Objects@nonNull(currentReceive)">
+            AND t.current_receive  = #{currentReceive}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

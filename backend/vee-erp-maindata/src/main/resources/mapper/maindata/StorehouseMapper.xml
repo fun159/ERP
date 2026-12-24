@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.StorehouseMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.storehouse.StorehouseDto">
+        select
+        t.*
+        from maindata_storehouse t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullName)">
+            AND t.name = #{fullName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(handler)">
+            AND t.handler LIKE concat('%',#{handler},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(phone)">
+            AND t.phone LIKE concat('%',#{phone},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(address)">
+            AND t.address LIKE concat('%',#{address},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status  = #{status}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+        /*数据权限*/
+        <if test="@java.util.Objects@nonNull(isBoss) and isBoss eq 0">
+            AND (EXISTS(select 1 from wms_storehouse_user w where w.storehouse_id=t.id and w.user_id= #{currentUserId})
+                or not  EXISTS(select 1 from wms_storehouse_user w where w.storehouse_id=t.id)
+            )
+        </if>
+
+    </select>
+
+</mapper>

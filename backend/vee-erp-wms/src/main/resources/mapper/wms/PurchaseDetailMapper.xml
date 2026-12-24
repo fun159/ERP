@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.PurchaseDetailMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.purchaseDetail.PurchaseDetailDto">
+        select
+        t.*
+        from wms_purchase_detail t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(orderId)">
+            AND t.order_id  = #{orderId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(spuId)">
+            AND t.spu_id  = #{spuId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsName)">
+            AND t.goods_name  = #{goodsName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(goodsUnit)">
+            AND t.goods_unit  = #{goodsUnit}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(skuSn)">
+            AND t.sku_sn  = #{skuSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(specification)">
+            AND t.specification  = #{specification}
+        </if>
+        <if test="@java.util.Objects@nonNull(price)">
+            AND t.price  = #{price}
+        </if>
+        <if test="@java.util.Objects@nonNull(quantity)">
+            AND t.quantity  = #{quantity}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(technology)">
+            AND t.technology  = #{technology}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark LIKE concat('%',#{remark},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(currencyTypeId)">
+            AND t.currency_type_id  = #{currencyTypeId}
+        </if>
+        <if test="@java.util.Objects@nonNull(exchangerate)">
+            AND t.exchangerate  = #{exchangerate}
+        </if>
+    </select>
+    <select id="waitForInboundList" resultType="cn.weiyisoft.platform.domain.wms.dto.purchaseDetail.PurchaseInboundDetailDto">
+    select
+    t.*,
+    p.goods_sn,
+    ifnull(s.stock, 0) stock
+    from wms_purchase_detail t
+    left join wms_spu p on p.id = t.spu_id
+    left join wms_stockpile s on s.spu_id = t.spu_id and s.sku_sn = t.sku_sn and s.storehouse_id = #{storehouseId}
+    WHERE 1=1
+    <if test="@java.util.Objects@nonNull(purchaseOrderId)">
+        AND t.order_id  = #{purchaseOrderId}
+    </if>
+</select>
+
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.sys.dao.AdminLogMapper">
+
+    <select id="findList" resultType="cn.weiyisoft.platform.domain.sys.dto.AdminLogDto">
+        select
+        *
+        from sys_admin_log
+        WHERE 1=1
+
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(userName)">
+            AND create_user_name  = #{userName}
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.cms.dao.CommentMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.cms.dto.comment.CommentDto">
+        select
+        t.*,
+        m.nick_name,
+        m.avatar,
+        m.mobile
+        from cms_comment t
+        left join mem_member m on m.id = t.member_id
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(memberId)">
+            AND t.member_id  = #{memberId}
+        </if>
+        <if test="@java.util.Objects@nonNull(relateType)">
+            AND t.relate_type  = #{relateType}
+        </if>
+        <if test="@java.util.Objects@nonNull(relateId)">
+            AND t.relate_id  = #{relateId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(commentContent)">
+            AND t.comment_content  = #{commentContent}
+        </if>
+        <if test="@java.util.Objects@nonNull(longitude)">
+            AND t.longitude  = #{longitude}
+        </if>
+        <if test="@java.util.Objects@nonNull(latitude)">
+            AND t.latitude  = #{latitude}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+
+</mapper>

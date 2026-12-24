@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.SalesOrderMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesOrderDto">
+        select
+        t.*,
+        (select sum(quantity) from wms_sales_order_detail d where d.order_sn = t.order_sn) total_quantity
+        from wms_sales_order t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchText)">
+            AND ( t.order_sn LIKE concat('%',#{searchText},'%')
+              or t.user_name LIKE concat('%',#{searchText},'%')
+              or t.customer_name LIKE concat('%',#{searchText},'%')
+            )
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(spuId)">
+            and exists (
+            select 1 from wms_sales_order_detail d where d.order_sn = t.order_sn
+            and d.sku_sn in (select sku_sn from wms_sku where  spu_id = #{spuId})
+            )
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn LIKE concat('%',#{orderSn},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(userId)">
+            AND t.user_id = #{userId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(userName)">
+            AND t.user_name LIKE concat('%',#{userName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(occurTime)">
+            AND date_format(t.occur_time,'%Y-%m-%d') = #{occurTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(relateContractId)">
+            AND t.relate_contract_id = #{relateContractId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(relateContractName)">
+            AND t.relate_contract_name = #{relateContractName}
+        </if>
+        <if test="@java.util.Objects@nonNull(customerId)">
+            AND t.customer_id = #{customerId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(customerName)">
+            AND t.customer_name LIKE concat('%',#{customerName},'%')
+        </if>
+        <if test="@java.util.Objects@nonNull(isMiddleman)">
+            AND t.is_middleman = #{isMiddleman}
+        </if>
+        <if test="@java.util.Objects@nonNull(middlemanId)">
+            AND t.middleman_id = #{middlemanId}
+        </if>
+        <if test="@java.util.Objects@nonNull(isForeignTradeCop)">
+            AND t.is_foreign_trade_cop = #{isForeignTradeCop}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(foreignTradeCopName)">
+            AND t.foreign_trade_cop_name = #{foreignTradeCopName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(middlemanName)">
+            AND t.middleman_name = #{middlemanName}
+        </if>
+        <if test="@java.util.Objects@nonNull(foreignTradeCopId)">
+            AND t.foreign_trade_cop_id = #{foreignTradeCopId}
+        </if>
+        <if test="@java.util.Objects@nonNull(status)">
+            AND t.status = #{status}
+        </if>
+        <if test="@java.util.Objects@nonNull(outboundStatus)">
+            AND t.outbound_status = #{outboundStatus}
+        </if>
+        <if test="@java.util.Objects@nonNull(paymentStatus)">
+            AND t.payment_status = #{paymentStatus}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(createMonthTime)">
+            AND date_format(t.create_time,'%Y-%m') = date_format(#{createMonthTime},'%Y-%m')
+        </if>
+        <if test="@java.util.Objects@nonNull(deptId)">
+            AND t.dept_id = #{deptId};
+        </if>
+        /*按业务时间的开始与结束来查询*/
+        <if test="@java.util.Objects@nonNull(occurTimeBegin)">
+            AND t.occur_time >= #{occurTimeBegin}
+        </if>
+        <if test="@java.util.Objects@nonNull(occurTimeEnd)">
+            AND t.occur_time &lt;= #{occurTimeEnd}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(isValidateStatus) and isValidateStatus==1">
+            AND t.status not in(0, -1, 10, 11)
+        </if>
+
+
+        /*数据权限,销售员只能看到属于公司的客户以及自己的客户销售单*/
+        <if test="@java.util.Objects@nonNull(isBoss) and isBoss eq 0">
+            AND (
+                exists (
+                  select 1 from maindata_customer c where c.id = t.customer_id and (c.belong = 0 or c.sales_id = #{currentUserId})
+                )
+                or
+                t.user_id = #{currentUserId}
+                or
+                t.create_user_name = #{currentUserName}
+            )
+        </if>
+
+        <if test="@java.util.Objects@nonNull(currencyTypeId)">
+            AND t.currency_type_id  = #{currencyTypeId}
+        </if>
+        <if test="@java.util.Objects@nonNull(exchangerate)">
+            AND t.exchangerate  = #{exchangerate}
+        </if>
+
+    </select>
+
+    <select id="customerSalesOrder" resultType="cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesOrderDto">
+        select
+        t.*
+        from wms_sales_order t
+        WHERE 1=1
+            AND t.customer_id = #{customerId}
+            AND t.status not in(0, -1, 10, 11)
+            AND (
+              date_format(t.create_time,'%Y-%m') = date_format(#{reportMonth},'%Y-%m')
+
+              /*or t.payment_status = 0*/
+
+            )
+
+    </select>
+
+
+    <select id="todaySalesAmount" resultType="java.math.BigDecimal">
+        select
+        ifnull(sum(o.total_amount), 0)
+        from wms_sales_order o
+        WHERE 1=1
+        and o.tenant_id = #{tenantId}
+        AND o.status not in(0, -1, 10, 11)
+        and date(o.create_time) = curdate()
+
+    </select>
+
+
+    <!--销售日报-->
+    <select id="dailyReportByParameters" resultType="cn.weiyisoft.platform.domain.wms.dto.report.SalesReportDto">
+
+        SELECT
+            r.title,
+            IFNULL(
+                sum(IFNULL(r.total_amount, 0)),
+                0
+            ) salesAmount,
+            IFNULL(sum(r.cost), 0) totalCost,
+            0 totalFee
+        FROM
+            (
+                SELECT
+                    s.*, DATE_FORMAT(s.occur_time, '%Y-%m-%d') title,
+                    (select IFNULL(
+                        sum(
+                            IFNULL(d.quantity * d.cost_price, 0)
+                        ),
+                        0
+                    ) from wms_sales_order_detail d where d.order_sn = s.order_sn) AS cost
+                FROM
+                    wms_sales_order s
+                WHERE
+                    s.tenant_id = ${tenantId}
+                    and s.status not in(0, -1, 10, 11)
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(beginDate)">
+                        and str_to_date(s.occur_time, '%Y-%m-%d') &gt;= str_to_date(#{beginDate}, '%Y-%m-%d')
+                    </if>
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(endDate)">
+                        and str_to_date(s.occur_time, '%Y-%m-%d')  &lt;= str_to_date(#{endDate}, '%Y-%m-%d')
+                    </if>
+                    <if test="@java.util.Objects@nonNull(currencyTypeId) and currencyTypeId neq 0">
+                        and s.currency_type_id = #{currencyTypeId}
+                    </if>
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+                        and s.order_sn LIKE concat('%',#{firstPinyin},'%')
+                    </if>
+            ) r
+        GROUP BY
+            r.title
+        order by r.title desc
+
+
+    </select>
+
+    <!--销售月报-->
+    <select id="monthlyReportByParameters" resultType="cn.weiyisoft.platform.domain.wms.dto.report.SalesReportDto">
+
+        SELECT
+            r.title,
+            IFNULL(
+                sum(IFNULL(r.total_amount, 0)),
+                0
+            ) salesAmount,
+            IFNULL(sum(r.cost), 0) totalCost,
+            0 totalFee
+        FROM
+            (
+                SELECT
+                    s.*, DATE_FORMAT(s.occur_time, '%Y-%m') title,
+                    (select IFNULL(
+                        sum(
+                            IFNULL(d.quantity * d.cost_price, 0)
+                        ),
+                        0
+                    ) from wms_sales_order_detail d where d.order_sn = s.order_sn) AS cost
+                FROM
+                    wms_sales_order s
+                WHERE
+                    s.tenant_id = ${tenantId}
+                    and s.status not in(0, -1, 10, 11)
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(beginDate)">
+                        and str_to_date(s.occur_time, '%Y-%m-%d') &gt;= str_to_date(#{beginDate}, '%Y-%m-%d')
+                    </if>
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(endDate)">
+                        and str_to_date(s.occur_time, '%Y-%m-%d')  &lt;= str_to_date(#{endDate}, '%Y-%m-%d')
+                    </if>
+                    <if test="@java.util.Objects@nonNull(currencyTypeId)  and currencyTypeId neq 0 ">
+                        and s.currency_type_id = #{currencyTypeId}
+                    </if>
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+                        and s.order_sn LIKE concat('%',#{firstPinyin},'%')
+                    </if>
+
+            ) r
+        GROUP BY
+            r.title
+        order by r.title desc
+
+
+    </select>
+
+
+
+    <select id="quarterReportParameters" resultType="cn.weiyisoft.platform.domain.wms.dto.report.SalesReportDto">
+
+        SELECT
+            case r.title
+                when 1 THEN '第一季度'
+                when 2 THEN '第二季度'
+                when 3 THEN '第三季度'
+                when 4 THEN '第四季度'
+            end title,
+            IFNULL(
+                sum(IFNULL(r.total_amount, 0)),
+                0
+            ) salesAmount,
+            IFNULL(sum(r.cost), 0) totalCost,
+            0 totalFee
+        FROM
+            (
+                SELECT
+                    s.*, quarter(s.occur_time) title,
+                    (select IFNULL(
+                        sum(
+                            IFNULL(d.quantity * d.cost_price, 0)
+                        ),
+                        0
+                    ) from wms_sales_order_detail d where d.order_sn = s.order_sn) AS cost
+                FROM
+                    wms_sales_order s
+                WHERE
+                    s.tenant_id = ${tenantId}
+                    and s.status not in(0, -1, 10, 11)
+                    AND DATE_FORMAT(s.occur_time, '%Y') = DATE_FORMAT(now(), '%Y')
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(beginDate)">
+                        and str_to_date(s.occur_time, '%Y-%m-%d') &gt;= str_to_date(#{beginDate}, '%Y-%m-%d')
+                    </if>
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(endDate)">
+                        and str_to_date(s.occur_time, '%Y-%m-%d')  &lt;= str_to_date(#{endDate}, '%Y-%m-%d')
+                    </if>
+                    <if test="@java.util.Objects@nonNull(currencyTypeId)  and currencyTypeId neq 0 ">
+                        and s.currency_type_id = #{currencyTypeId}
+                    </if>
+                    <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+                        and s.order_sn LIKE concat('%',#{firstPinyin},'%')
+                    </if>
+            ) r
+        GROUP BY
+            r.title
+        order by r.title desc
+
+
+    </select>
+
+
+    <!--应收-->
+    <select id="receivableReport" resultType="cn.weiyisoft.platform.domain.wms.dto.report.ReceivableDto">
+		SELECT
+            o.customer_id,
+            c.name customerName,
+            sum(o.total_amount - ifnull(o.payed_amount,0)) AS receivableAmount,
+            c.phone,
+            c.type
+
+        FROM
+            wms_sales_order o
+            left join maindata_customer c on c.id = o.customer_id
+            left join sys_user u on u.id = o.user_id
+        WHERE
+            1 = 1
+        AND o.tenant_id = #{tenantId}
+        and o.status not in(0, -1, 10, 11)
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchTxt)">
+            AND (c.name LIKE concat('%',#{searchTxt},'%') or c.phone = #{searchTxt})
+        </if>
+        <!--<if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">-->
+            <!--and ((  c.belong = 1 and c.dept_id = #{deptId}) or u.dept_id = #{deptId})-->
+        <!--</if>-->
+        <!--<if test="@org.apache.commons.lang3.StringUtils@isNotBlank(userId)">-->
+            <!--AND (c.belong = 2 and ( exists (-->
+              <!--select 1 from wms_customer_user cu where c.id = cu.customer_id and cu.user_id = #{userId}-->
+            <!--) or o.user_id = #{userId}))-->
+        <!--</if>-->
+        AND o.total_amount > o.payed_amount
+        GROUP BY
+            o.customer_id
+	</select>
+
+
+
+</mapper>

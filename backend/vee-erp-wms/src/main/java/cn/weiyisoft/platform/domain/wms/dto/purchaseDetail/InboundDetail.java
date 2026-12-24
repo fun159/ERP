@@ -1,0 +1,38 @@
+package cn.weiyisoft.platform.domain.wms.dto.purchaseDetail;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import javax.validation.constraints.Min;
+import javax.validation.constraints.NotNull;
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+
+
+/**
+* @author lai
+* @date 2020-03-03
+*/
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@ApiModel
+public class InboundDetail implements Serializable {
+
+    @NotNull(message = "采购明细id不允许为空")
+    @ApiModelProperty(value = "采购明细id", required = true)
+    private Long purchaseDetailId;
+
+    @Min(value = 0, message = "入库数量不允许小于0")
+    @NotNull(message = "入库数量不允许为空")
+    @ApiModelProperty(value = "入库数量", required = true)
+    private BigDecimal inboundQuantity;
+
+
+}

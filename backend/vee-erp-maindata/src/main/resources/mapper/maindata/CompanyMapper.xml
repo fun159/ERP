@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.maindata.dao.CompanyMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.maindata.dto.company.CompanyDto">
+        select
+        t.*
+        from maindata_company t
+        WHERE 1=1
+        AND t.is_deleted = 0
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(name)">
+            AND t.name LIKE concat('%',#{name},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(logo)">
+            AND t.logo  = #{logo}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(phone)">
+            AND t.phone LIKE concat('%',#{phone},'%')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fax)">
+            AND t.fax  = #{fax}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(weixin)">
+            AND t.weixin  = #{weixin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(email)">
+            AND t.email  = #{email}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(website)">
+            AND t.website  = #{website}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(address)">
+            AND t.address  = #{address}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(sortBy)">
+            AND t.sort_by  = #{sortBy}
+        </if>
+        <if test="@java.util.Objects@nonNull(isDeleted)">
+            AND t.is_deleted  = #{isDeleted}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(firstPinyin)">
+            AND t.first_pinyin  = #{firstPinyin}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(fullPinyin)">
+            AND t.full_pinyin  = #{fullPinyin}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(deptId)">
+            AND t.dept_id  = #{deptId}
+        </if>
+
+    </select>
+
+</mapper>

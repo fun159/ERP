@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.vee.jxc.domain.sys.dao.FeebackMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.sys.dto.FeebackDto">
+        select
+        *
+        from sys_feeback
+        WHERE 1=1
+        and tenant_id = #{tenantId}
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(searchTxt)">
+            AND (name LIKE concat('%',#{searchTxt},'%'))
+        </if>
+    </select>
+
+</mapper>

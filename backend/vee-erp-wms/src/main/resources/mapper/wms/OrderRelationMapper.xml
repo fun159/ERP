@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.OrderRelationMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.orderRelation.OrderRelationDto">
+        select
+        t.*
+        from wms_order_relation t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(sourceOrderSn)">
+            AND t.source_order_sn  = #{sourceOrderSn}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(relateOrderSn)">
+            AND t.relate_order_sn  = #{relateOrderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(type)">
+            AND t.type  = #{type}
+        </if>
+
+    </select>
+
+</mapper>

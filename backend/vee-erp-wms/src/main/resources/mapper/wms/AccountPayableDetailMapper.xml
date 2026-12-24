@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="cn.weiyisoft.platform.domain.wms.dao.AccountPayableDetailMapper">
+
+    <select id="list" resultType="cn.weiyisoft.platform.domain.wms.dto.accountPayableDetail.AccountPayableDetailDto">
+        select
+        t.*
+        from wms_account_payable_detail t
+        WHERE 1=1
+        <if test="@java.util.Objects@nonNull(tenantId)">
+            AND t.tenant_id = #{tenantId}
+        </if>
+
+        <if test="@java.util.Objects@nonNull(supplierId)">
+            AND t.supplier_id  = #{supplierId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(supplierName)">
+            AND t.supplier_name  = #{supplierName}
+        </if>
+        <if test="@java.util.Objects@nonNull(purchaserId)">
+            AND t.purchaser_id  = #{purchaserId}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(purchaserUserName)">
+            AND t.purchaser_user_name  = #{purchaserUserName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactUserName)">
+            AND t.contact_user_name  = #{contactUserName}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(contactPhone)">
+            AND t.contact_phone  = #{contactPhone}
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(orderSn)">
+            AND t.order_sn  = #{orderSn}
+        </if>
+        <if test="@java.util.Objects@nonNull(orderDateTime)">
+            AND date_format(t.order_date_time,'%Y-%m-%d') = #{orderDateTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(payableDateTime)">
+            AND date_format(t.payable_date_time,'%Y-%m-%d') = #{payableDateTime}
+        </if>
+        <if test="@java.util.Objects@nonNull(periodMonths)">
+            AND t.period_months  = #{periodMonths}
+        </if>
+        <if test="@java.util.Objects@nonNull(purchaseAmount)">
+            AND t.purchase_amount  = #{purchaseAmount}
+        </if>
+        <if test="@java.util.Objects@nonNull(adjustAccount)">
+            AND t.adjust_account  = #{adjustAccount}
+        </if>
+        <if test="@java.util.Objects@nonNull(currentPayable)">
+            AND t.current_payable  = #{currentPayable}
+        </if>
+        <if test="@java.util.Objects@nonNull(overPeriodMonth)">
+            AND t.over_period_month  = #{overPeriodMonth}
+        </if>
+        <if test="@java.util.Objects@nonNull(accountPeriod)">
+            AND date_format(t.account_period,'%Y-%m') = date_format(#{accountPeriod},'%Y-%m')
+        </if>
+        <if test="@org.apache.commons.lang3.StringUtils@isNotBlank(remark)">
+            AND t.remark  = #{remark}
+        </if>
+        <if test="@java.util.Objects@nonNull(createTime)">
+            AND date_format(t.create_time,'%Y-%m-%d') = #{createTime}
+        </if>
+
+    </select>
+    <select id="detailReport" resultType="cn.weiyisoft.platform.domain.wms.entity.AccountPayableDetail">
+        SELECT
+            o.*,
+            o.create_time order_date_time,
+            o.total_amount purchase_amount,
+            o.user_id purchaser_id,
+            o.user_name purchaser_user_name,
+            pp.occur_amount currentPayable,
+            s.contact_people contact_user_name,
+            s.phone contact_phone
+        FROM
+            wms_purchase_order o
+            left join maindata_supplier s on s.id = o.supplier_id
+        LEFT JOIN (
+            SELECT
+                p.relate_id,
+                sum(p.occur_amount) occur_amount
+            FROM
+                wms_payment p where p.relate_type = 0
+            GROUP BY
+                p.relate_id
+        ) pp ON pp.relate_id = o.id
+        WHERE
+            o.supplier_id = #{supplierId}
+        AND (
+            date_format(o.create_time,'%Y-%m') = date_format(#{monthTime},'%Y-%m')
+            OR o.payment_status = 0
+        )
+
+    </select>
+
+</mapper>
