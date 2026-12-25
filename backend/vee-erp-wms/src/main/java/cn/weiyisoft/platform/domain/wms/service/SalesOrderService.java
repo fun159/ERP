@@ -262,6 +262,7 @@ public class SalesOrderService extends AbstractService<SalesOrder> {
         List<SalesOrderDetail> orderDetails = salesOrderDetailEditDtoList.stream().map(item -> {
             SalesOrderDetail salesOrderDetail = item.convertTo();
             salesOrderDetail.setCreateTime(MyDateUtil.currentTimestamp());
+            salesOrderDetail.setUpdateTime(salesOrderDetail.getCreateTime());
             salesOrderDetail.setOrderId(salesOrder.getId());
             salesOrderDetail.setOrderSn(salesOrder.getOrderSn());
             salesOrderDetail.setTenantId(salesOrder.getTenantId());
