@@ -18,6 +18,7 @@ import cn.weiyisoft.platform.domain.sys.service.DeptService;
 import cn.weiyisoft.platform.domain.sys.service.RoleService;
 import cn.weiyisoft.platform.domain.sys.service.UserService;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrder.IncomeReqDto;
+import cn.weiyisoft.platform.domain.wms.dto.salesOrder.RelatedBillDto;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesOrderEditDto;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesOrderQueryDto;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrderDetail.SalesOutboundDetailDto;
@@ -266,6 +267,29 @@ public class SalesOrderController {
         salesOrderService.salesManagerAudit(id, approvalComment, isAgreed, AdminSessionHolder.getUserId());
         return R.success();
     }
+
+    @AdminLog("签收结单")
+    @PostMapping(value = "/sign")
+    @ApiOperation("签收结单")
+    @RequiresPermissions(value = {"ADMIN", "SALESORDER_SELECT"}, logical = Logical.OR)
+    public Result<String> sign(
+            @ApiParam(name = "id", value = "销售单id", required = true, example = "1") @NotNull(message = "销售单id不允许为空") @RequestParam Long id
+    ) {
+        this.salesOrderService.sign(id, AdminSessionHolder.getUserId());
+        return R.success();
+    }
+
+
+    @AdminLog("查询关联单据")
+    @GetMapping(value = "/relatedOrders")
+    @ApiOperation("查询关联单据")
+    @RequiresPermissions(value = {"ADMIN", "SALESORDER_SELECT"}, logical = Logical.OR)
+    public Result<List<RelatedBillDto>> relatedOrders(
+            @ApiParam(name = "orderSn", value = "销售单号", required = true, example = "XS202412250001") @NotBlank(message = "销售单号不允许为空") @RequestParam String orderSn
+    ) {
+        return R.success(this.salesOrderService.relatedBills(orderSn));
+    }
+
 
     @AdminLog("生成销售单号")
     @GetMapping(value = "/genOrderSn")

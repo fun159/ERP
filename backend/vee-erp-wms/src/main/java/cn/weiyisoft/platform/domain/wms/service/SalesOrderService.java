@@ -449,6 +449,46 @@ public class SalesOrderService extends AbstractService<SalesOrder> {
 
     }
 
+    /**
+     * 签收结单
+     * 前置条件：出库单已由仓库确认（outbound_status = 1），且订单尚未完成
+     * 采用带条件更新，重复签收与并发签收均只会成功一次
+     */
+    public void sign(Long id, Long userId) {
+        SalesOrder salesOrder = this.findById(id);
+        if (Objects.isNull(salesOrder)) {
+            throw new BusException("销售单不存在");
+        }
+        if (!Objects.equals(salesOrder.getOutboundStatus(), 1)) {
+            throw new BusException("订单尚未出库，不能签收结单");
+        }
+        if (Objects.equals(salesOrder.getStatus(), SalesOrderStatusConst.FINISH.getStatus())) {
+            throw new BusException("订单已完成，请勿重复签收");
+        }
+
+        User user = this.userService.findById(userId);
+        String signUserName = Objects.nonNull(user) ? user.getRealNameOrElseUserName() : null;
+
+        int updateCount = this.salesOrderMapper.signOff(id, SalesOrderStatusConst.FINISH.getStatus(),
+                MyDateUtil.currentTimestamp(), signUserName);
+        if (updateCount <= 0) {
+            throw new BusException("签收失败，订单状态已被其他操作变更，请刷新后重试");
+        }
+    }
+
+    /**
+     * 订单详情页的关联单据：由本销售单派生的生产计划 + 销售出库单
+     */
+    public List<RelatedBillDto> relatedBills(String orderSn) {
+        List<RelatedBillDto> relatedBills = new ArrayList<>();
+        if (StringUtils.isBlank(orderSn)) {
+            return relatedBills;
+        }
+        relatedBills.addAll(this.salesOrderMapper.findRelatedPlan(orderSn));
+        relatedBills.addAll(this.salesOrderMapper.findRelatedOutbound(orderSn));
+        return relatedBills;
+    }
+
     private void createTodo(TaskTodo taskTodo, List<Long> outboundUsers, String taskName) {
         if (CollectionUtils.isEmpty(outboundUsers)) {
             throw new BusException("请先配置好下一环节处理人以及相关的权限");

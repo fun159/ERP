@@ -6,6 +6,7 @@ import cn.weiyisoft.platform.domain.wms.dto.report.ReceivableDto;
 import cn.weiyisoft.platform.domain.wms.dto.report.SalesReportDto;
 import cn.weiyisoft.platform.domain.wms.dto.report.ReceivableDto;
 import cn.weiyisoft.platform.domain.wms.dto.report.SalesReportDto;
+import cn.weiyisoft.platform.domain.wms.dto.salesOrder.RelatedBillDto;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesOrderDto;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesOrderQueryDto;
 import cn.weiyisoft.platform.domain.wms.dto.salesOrder.SalesSummaryDto;
@@ -82,5 +83,27 @@ public interface SalesOrderMapper extends CommonMapper<SalesOrder> {
     @Update("update wms_sales_order set payment_status = 1 where order_sn = #{salesOrderSn}")
     void updatePayed(@Param("salesOrderSn") String salesOrderSn);
 
+    /**
+     * 由本销售单派生的生产计划
+     */
+    @Select("select 'PLAN' as billType, p.order_sn as orderSn, p.status as status, null as quantity, p.create_time as createTime" +
+            " from wms_order_relation r inner join wms_product_plan p on p.order_sn = r.relate_order_sn" +
+            " where r.source_order_sn = #{orderSn} order by p.id")
+    List<RelatedBillDto> findRelatedPlan(@Param("orderSn") String orderSn);
+
+    /**
+     * 本销售单对应的销售出库单
+     */
+    @Select("select 'OUTBOUND' as billType, o.order_sn as orderSn, null as status, sum(ifnull(d.quantity, 0)) as quantity, o.create_time as createTime" +
+            " from wms_outbound o left join wms_outbound_detail d on d.outbound_id = o.id" +
+            " where o.relate_order_sn = #{orderSn} group by o.id, o.order_sn, o.create_time order by o.id")
+    List<RelatedBillDto> findRelatedOutbound(@Param("orderSn") String orderSn);
+
+    /**
+     * 签收结单：带状态条件更新，避免重复签收与并发覆盖
+     */
+    @Update("update wms_sales_order set status = #{status}, sign_time = #{signTime}, sign_user_name = #{signUserName}, update_time = now()" +
+            " where id = #{id} and status <> 90 and outbound_status = 1")
+    int signOff(@Param("id") Long id, @Param("status") Integer status, @Param("signTime") Timestamp signTime, @Param("signUserName") String signUserName);
 
 }

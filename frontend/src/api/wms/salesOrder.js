@@ -109,3 +109,21 @@ export function income(incomeReqDto) {
   })
 }
 
+// 签收结单
+export function sign(id) {
+  return request({
+    url: `adminapi/salesOrder/sign`,
+    params: { id },
+    method: 'post'
+  })
+}
+
+// 关联单据（生产计划、销售出库单）
+export function relatedOrders(orderSn) {
+  return request({
+    url: `adminapi/salesOrder/relatedOrders`,
+    params: { orderSn },
+    method: 'get'
+  })
+}
+
