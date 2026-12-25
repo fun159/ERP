@@ -223,6 +223,18 @@ public class SalesOrder implements Serializable {
     @Column(name = "pack_number")
     private Integer packNumber;
 
+    /**
+     * 签收时间
+     */
+    @Column(name = "sign_time")
+    private Timestamp signTime;
+
+    /**
+     * 签收人
+     */
+    @Column(name = "sign_user_name")
+    private String signUserName;
+
 
 
 
