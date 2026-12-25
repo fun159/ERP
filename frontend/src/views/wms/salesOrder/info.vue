@@ -12,6 +12,7 @@
               <el-button v-else-if="paymentStatus === 1 && checkPermission(['ADMIN', 'SALESORDER_PAY'])" type="warning" size="mini" style="margin-left: 10px">已收款</el-button>
               <el-button type="primary" size="mini" style="margin-left: 10px" @click="goPrint(form.id)">打印销售单</el-button>
               <el-button type="primary" size="mini" style="margin-left: 10px" @click="goReceiptPrint(form.id)">打印送货单</el-button>
+              <el-button v-if="form.status === 20 && form.outboundStatus === 1 && checkPermission(['ADMIN', 'SALESORDER_SELECT'])" type="success" size="mini" style="margin-left: 10px" @click="doSign">签收结单</el-button>
               <el-button v-if="(checkPermission(['ADMIN', 'SALESORDER_AUDIT']) && form.status === 10) || (checkPermission(['ADMIN', 'SALESORDER_FINANCE_AUDIT']) && form.status === 11)" type="primary" size="mini" @click="openAudit(form.id)">审核</el-button>
             </div>
             <div style="display:inline-block;margin-left: 10px">
@@ -233,6 +234,29 @@
     </el-form>
     <div class="process">
       <el-button v-if="isReadOnly" size="mini" type="success" @click="$refs.process.dialog = true">审核流程图</el-button>
+
+      <!-- A：关联单据（生产计划、销售出库单） -->
+      <div v-if="form.id" style="margin-top: 20px;">
+        <div style="font-weight: 600; margin-bottom: 8px;">关联单据</div>
+        <el-table :data="relatedBills" size="small" border style="width: 100%" empty-text="暂无关联单据">
+          <el-table-column type="index" label="序号" align="center" width="60"/>
+          <el-table-column label="单据类型" width="120">
+            <template slot-scope="scope">
+              <span v-if="scope.row.billType === 'PLAN'">生产计划</span>
+              <span v-else-if="scope.row.billType === 'OUTBOUND'">销售出库单</span>
+              <span v-else>{{ scope.row.billType }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="orderSn" label="单据编号"/>
+          <el-table-column label="状态/数量" width="160">
+            <template slot-scope="scope">
+              <span v-if="scope.row.billType === 'PLAN'">状态：{{ scope.row.status }}</span>
+              <span v-else>出库数量：{{ scope.row.quantity }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" width="180"/>
+        </el-table>
+      </div>
       <span>总金额：{{ Number(total).toFixed(2) }}</span>
     </div>
     <approvalOpinion v-if="isReadOnly" ref="approvalOpinion"/>
@@ -366,7 +390,7 @@ import { list as companyList } from '@/api/maindata/company'
 import { list as hourseList } from '@/api/maindata/storehouse'
 import { list as customerList } from '@/api/maindata/customer'
 import { list as userList } from '@/api/user'
-import { add, edit, info, code, waitForOutboundList, outbound, income } from '@/api/wms/salesOrder'
+import { add, edit, info, code, waitForOutboundList, outbound, income, sign, relatedOrders } from '@/api/wms/salesOrder'
 import { list as currencyTypeList } from '@/api/maindata/currencyType'
 
 import audit from './audit'
@@ -386,6 +410,7 @@ export default {
       total: 0, numPrice: 0, page: 1, size: 10, totalnum: 0, outDialog: false, houseName: '', houserData: [], pendingHouseData: [], outTime: this.nowCreated(), hourseId: '',
       payDialog: false, capitalData: [], capitalName: '', categoryId: null, categoryTreeData: [], currencyTypeList: [], rmbType: '', foreignPrice: '',
       companyList: [],
+      relatedBills: [],
       rules: {
         orderSn: [
           { required: true, message: '请输入单号', trigger: 'blur' }
@@ -510,6 +535,30 @@ export default {
     goBack() {
       this.$myUtils.closeCurrentTabAndGoTo(this)
     },
+    // 加载关联单据：生产计划与销售出库单
+    loadRelated(orderSn) {
+      if (!orderSn) return
+      relatedOrders(orderSn).then(res => {
+        this.relatedBills = res || []
+      }).catch(() => {
+        this.relatedBills = []
+      })
+    },
+    // 签收结单
+    doSign() {
+      this.$confirm('确认客户已签收，订单结单？结单后订单不可再修改。', '签收结单', {
+        confirmButtonText: '确认签收',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        sign(this.form.id).then(() => {
+          this.$message({ message: '签收成功，订单已完成', type: 'success' })
+          this.getInfo()
+        }).catch(err => {
+          this.$message({ message: (err && err.message) || '签收失败', type: 'error' })
+        })
+      }).catch(() => {})
+    },
     getInfo() {
       this.loading = true
       const _this = this
@@ -556,6 +605,7 @@ export default {
         }
         this.total = 0
         this.total += this.totalAmount
+        this.loadRelated(res.orderSn)
         this.loading = false
       }).catch(err => {
         console.log(err)

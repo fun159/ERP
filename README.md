@@ -47,6 +47,14 @@ npm run dev
 
 从「生产计划 → 生产计划」新增计划。选择「索菲雅洗手液-玫瑰香型（F001）」的 500ml 规格，数量填 5,000，点击「回车添加」，再填写生产员和日期并「提交」。在弹出的商品窗口展开洗手液行，P001 塑料瓶应显示标准数量 5,000、原料库存 1,000 和采购量 4,000。初始化配方包含 P001 一项，供三人复现计算。完整路演数据后续按小组需求补齐。
 
+### 销售签收验证
+
+`db/mysql/08-sales-sign-and-customer.sql` 给销售单补了 `sign_time`、`sign_user_name` 两个字段，并按《基础数据清单》写入 5 个演示客户（索菲雅、DAX、美洁、清洁大师、绿色家园），已存在同名客户时不会重复插入。
+
+销售单出库由仓库确认（`outbound_status = 1`）后，订单详情页出现「签收结单」按钮，点击后订单状态置为 90「完成」并记录签收人与签收时间。签收使用带条件更新（`status <> 90 and outbound_status = 1`），重复签收只会成功一次。
+
+订单详情页下方新增「关联单据」表格，通过 `wms_order_relation`（销售单 → 生产计划）和 `wms_outbound.relate_order_sn`（销售单 → 销售出库单）展示由本销售单派生的单据，接口为 `GET adminapi/salesOrder/relatedOrders?orderSn=...`。
+
 ### 采购审批工作流
 
 `workflow/` 包含独立的工作流后端和操作界面。需要联调时，用 `docker compose --profile workflow up -d postgres` 启动独立的 PostgreSQL。工作流服务默认使用 8089 端口。流程引擎初始化和采购审批定义部署由采购联调时完成。
