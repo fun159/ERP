@@ -22,6 +22,9 @@ public interface ProductPlanItemMapper extends CommonMapper<ProductPlanItem> {
 
     List<ProductPlanItemDto> list(ProductPlanItemQueryDto productPlanItemQueryDto);
 
+    @Select("select * from wms_product_plan_item where id = #{id} for update")
+    ProductPlanItem lockById(@Param("id") Long id);
+
     @Delete("delete from wms_product_plan_item where plan_id = #{planId}")
     void deleteByPlanId(@Param("planId") Long planId);
 

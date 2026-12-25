@@ -28,6 +28,8 @@ public class InboundDetail implements Serializable {
     @ApiModelProperty(value = "生产计划明细id", required = true)
     private Long productPlanItemId;
 
+    private Long inboundRequestId;
+
     @Min(value = 0, message = "入库数量不允许小于0")
     @NotNull(message = "入库数量不允许为空")
     @ApiModelProperty(value = "入库数量", required = true)

@@ -92,12 +92,6 @@ public class ProductPlanService extends AbstractService<ProductPlan> {
     private StockpileService stockpileService;
 
     @Autowired
-    private InboundService inboundService;
-
-    @Autowired
-    private OutboundService outboundService;
-
-    @Autowired
     private SalesOrderService salesOrderService;
 
     @Autowired
@@ -343,72 +337,64 @@ public class ProductPlanService extends AbstractService<ProductPlan> {
         ThreadUtil.execute(()-> CustomWebSocket.sendMessageTo(userIdTodoMap));
     }
 
-    public void pickMaterial(List<PickProductMaterialDto> pickProductMaterialDtos, Long userId) {
+    public void pickMaterial(List<PickProductMaterialDto> request, Long userId, Long tenantId) {
+        ProductPlanItem first = this.productPlanItemService.findById(request.get(0).getProductPlanItemId());
+        if (first == null) {
+            throw new BusException("生产计划明细不存在");
+        }
+        ProductPlan plan = this.lockById(first.getPlanId());
+        requireAccessiblePlan(plan, tenantId);
+        if (!Objects.equals(plan.getStatus(), ProductPlanStatusConst.WAIT_PICK_MATERIAL.getStatus())) {
+            throw new BusException("生产计划不处于待领料状态");
+        }
 
-        // 物料明细
-        List<PickProductMaterialDetailDto> materialDetailDtos = pickProductMaterialDtos.stream()
-                .flatMap(item -> item.getPickProductMaterialDetailDtos().stream())
-                .collect(Collectors.toList());
+        Map<Long, ProductPlanMaterialDto> materials = this.productPlanMaterialService.list(
+                ProductPlanMaterialQueryDto.builder().orderSn(plan.getOrderSn()).tenantId(plan.getTenantId()).build())
+                .stream().collect(Collectors.toMap(ProductPlanMaterialDto::getId, material -> material));
+        boolean hasRequestedQuantity = false;
+        for (PickProductMaterialDto line : request) {
+            if (CollectionUtils.isEmpty(line.getPickProductMaterialDetailDtos())) {
+                throw new BusException("领料明细不能为空");
+            }
+            for (PickProductMaterialDetailDto detail : line.getPickProductMaterialDetailDtos()) {
+                ProductPlanMaterialDto material = materials.remove(detail.getProductPlanItemMaterialId());
+                BigDecimal quantity = detail.getAddQuantity();
+                if (material == null || !Objects.equals(material.getPlanItemId(), line.getProductPlanItemId())) {
+                    throw new BusException("用料明细不存在、重复或不属于该生产计划");
+                }
+                if (quantity == null || quantity.signum() < 0 || quantity.scale() > 4
+                        || quantity.precision() - quantity.scale() > 26) {
+                    throw new BusException("申请数量必须是最多四位小数的非负数");
+                }
+                hasRequestedQuantity |= quantity.signum() > 0;
+                this.productPlanMaterialService.updateAddQuantity(material.getId(), quantity);
+            }
+        }
+        if (!hasRequestedQuantity || !materials.isEmpty()) {
+            throw new BusException("请提交全部用料明细，且至少有一项申请数量大于零");
+        }
 
+        plan.setStatus(ProductPlanStatusConst.WAIT_MATERIAL_OUTBOUND.getStatus());
+        plan.setOutboundStatus(0);
+        this.update(plan);
+        this.transitionProductionTodo(plan, userId, "PRODUCTPLAN_OUTBOUND", "确认生产领料出库");
+    }
 
-        ProductPlanItem productPlanItem = this.productPlanItemService
-                .findById(pickProductMaterialDtos.get(0).getProductPlanItemId());
-
-        ProductPlan productPlan = this.findById(productPlanItem.getPlanId());
-
-
-        //  0.更新状态
-        productPlan.setStatus(ProductPlanStatusConst.WAIT_DELIVERY.getStatus());
-        this.update(productPlan);
-
-        //  1.更新添加量  @todo
-        materialDetailDtos.forEach(item->this.updateAddQuantity(productPlan, item));
-
-        // 2、扣减原材料库存？ @todo
-        materialDetailDtos.forEach(item->{
-            this.stockpileService.outbound(item);
-        });
-
-
-
-
-
-
-
-
-
-
-
-        // 2.待办变已办
-        TaskTodo todo = this.taskTodoService.findByOrderSn(productPlan.getOrderSn(), userId);
-        if (Objects.nonNull(todo)) {
+    void transitionProductionTodo(ProductPlan plan, Long userId, String permission, String taskName) {
+        TaskTodo todo = this.taskTodoService.findByOrderSn(plan.getOrderSn(), userId);
+        if (todo != null) {
             this.taskTodoService.todoConvertToDone("同意", YesOrNo.YES.getYesOrNoInt(), todo);
         }
-
-        this.taskTodoService.deleteAllTodoByOrderSn(productPlan.getOrderSn());
-
-
-        // 3.生成入库待办
-        List<Long> userIds = this.roleUserService.findUsersByPermission("PRODUCTPLAN_INBOUND", productPlan.getTenantId(), userId);
-        this.createTodo(productPlan, userIds, "成品质检，入库");
-
-    }
-
-    private void updateAddQuantity(ProductPlan productPlan, PickProductMaterialDetailDto pickProductMaterialDetailDto) {
-        if (Objects.nonNull(pickProductMaterialDetailDto.getProductPlanItemMaterialId())) {
-            this.productPlanMaterialService.updateAddQuantity(pickProductMaterialDetailDto.getProductPlanItemMaterialId(), pickProductMaterialDetailDto.getAddQuantity());
-        } else {
-
-            // @todo
-            // 手动添加
-//            pickProductMaterialDetailDto.getSkuSn()
-
-
-
+        this.taskTodoService.deleteAllTodoByOrderSn(plan.getOrderSn());
+        List<Long> userIds = this.roleUserService.findUsersByPermission(permission, plan.getTenantId(), userId);
+        if (CollectionUtils.isNotEmpty(userIds)) {
+            this.createTodo(plan, userIds, taskName);
         }
     }
 
-
+    public ProductPlan lockById(Long id) {
+        return this.productPlanMapper.lockById(id);
+    }
 
     public ProductPlan findByOrderSn(String orderSn) {
         return this.productPlanMapper.findByOrderSn(orderSn);
@@ -450,10 +436,23 @@ public class ProductPlanService extends AbstractService<ProductPlan> {
     }
 
 
-    public List<ProductPlanMaterialOutboundDto> waitForOutboundList(Long id, Long storehouseId) {
-        ProductPlan productPlan = this.findById(id);
-        if(Objects.isNull(productPlan)){ throw new BusException("生产计划单不存在");}
-        return this.productPlanMaterialService.waitForOutboundList(productPlan.getOrderSn(), storehouseId);
+    public List<ProductPlanMaterialOutboundDto> waitForOutboundList(Long id, Long storehouseId, Long tenantId) {
+        ProductPlan plan = this.findById(id);
+        requireMaterialOutbound(plan, tenantId);
+        return this.productPlanMaterialService.waitForOutboundList(plan.getOrderSn(), storehouseId, plan.getTenantId());
+    }
+
+    void requireMaterialOutbound(ProductPlan plan, Long tenantId) {
+        requireAccessiblePlan(plan, tenantId);
+        if (!Objects.equals(plan.getStatus(), ProductPlanStatusConst.WAIT_MATERIAL_OUTBOUND.getStatus())) {
+            throw new BusException("生产计划没有待确认的领料申请");
+        }
+    }
+
+    private void requireAccessiblePlan(ProductPlan plan, Long tenantId) {
+        if (plan == null || (tenantId != null && !Objects.equals(tenantId, plan.getTenantId()))) {
+            throw new BusException("生产计划单不存在");
+        }
     }
 
     public ProductPlanPrintDto productPlanPrint(Long id) {

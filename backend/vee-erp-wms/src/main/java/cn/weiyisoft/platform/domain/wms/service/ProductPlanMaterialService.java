@@ -9,6 +9,7 @@ import cn.weiyisoft.platform.domain.wms.dto.productConfigItem.ProductConfigItemQ
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.GenProductPlanItemMaterialDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.OutboundDetail;
 import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductOutboundDto;
+import cn.weiyisoft.platform.domain.wms.dto.productPlan.ProductPlanStatusConst;
 import cn.weiyisoft.platform.domain.wms.dto.productPlanMaterial.ProductPlanMaterialDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlanMaterial.ProductPlanMaterialOutboundDto;
 import cn.weiyisoft.platform.domain.wms.dto.productPlanMaterial.ProductPlanMaterialQueryDto;
@@ -27,6 +28,7 @@ import cn.weiyisoft.platform.base.util.ParameterUtil;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -132,16 +134,16 @@ public class ProductPlanMaterialService extends AbstractService<ProductPlanMater
 
     }
 
-    public List<ProductPlanMaterialOutboundDto> waitForOutboundList(String orderSn, Long storehouseId) {
-        return this.productPlanMaterialMapper.waitForOutboundList(orderSn,storehouseId);
+    public List<ProductPlanMaterialOutboundDto> waitForOutboundList(String orderSn, Long storehouseId, Long tenantId) {
+        return this.productPlanMaterialMapper.waitForOutboundList(orderSn, storehouseId, tenantId);
     }
 
     public int outbound(Long productPlanMaterialId, BigDecimal afterOutboundQuantity, BigDecimal outboundQuantity) {
         return this.productPlanMaterialMapper.outbound(productPlanMaterialId, afterOutboundQuantity, outboundQuantity);
     }
 
-    public boolean allOutbound(String orderSn) {
-        SummaryInboundQuantityDto inboundQuantityDto = this.productPlanMaterialMapper.summaryOutbound(orderSn);
+    public boolean allOutbound(String orderSn, Long tenantId) {
+        SummaryInboundQuantityDto inboundQuantityDto = this.productPlanMaterialMapper.summaryOutbound(orderSn, tenantId);
 
         return BigDecimalUtil.compareBigDecimal(inboundQuantityDto.getInboundQuantity(), inboundQuantityDto.getQuantity()) == 0;
 
@@ -149,76 +151,49 @@ public class ProductPlanMaterialService extends AbstractService<ProductPlanMater
 
     //---------------------------------------------------------------------
 
-    public void outbound(ProductOutboundDto productOutboundDto, Long userId) {
-        //this.productPlanMaterialService.outbound(productOutboundDto,userId);
-        ProductPlan productPlan = this.productPlanService.findById(productOutboundDto.getOrderId());
-        if (Objects.isNull(productPlan)) {
-            throw new BusException("生产计划单不存在");
+    public void outbound(ProductOutboundDto outbound, Long userId, Long tenantId) {
+        ProductPlan plan = this.productPlanService.lockById(outbound.getOrderId());
+        this.productPlanService.requireMaterialOutbound(plan, tenantId);
+        List<OutboundDetail> details = outbound.getOutboundDetailList().stream()
+                .filter(detail -> detail.getOutboundQuantity().signum() > 0)
+                .collect(Collectors.toList());
+        if (details.isEmpty()) {
+            throw new BusException("请填写本次出库数量");
         }
-        // 1、子单上增加已出库
-        productOutboundDto.getOutboundDetailList()
-                .stream()
-                .filter(item-> BigDecimalUtil.compareBigDecimal(item.getOutboundQuantity(), BigDecimal.ZERO) > 0)
-                .forEach(item->{
-//                    try {
-//                        RetryUtil.retry(() -> this.outbound(item), 3, 1, 10);
-//                    } catch (Exception e) {
-//                        throw new BusException("出库失败");
-//                    }
-                    this.outbound(item);
+        outbound.setOutboundDetailList(details);
+        for (OutboundDetail detail : details) {
+            confirmMaterialOutbound(plan, detail);
+        }
+        this.outboundService.outbound(outbound);
+        this.stockpileService.outbound(outbound, plan.getTenantId());
 
-                });
-        // 2、出库单与出库明细
-        this.outboundService.outbound(productOutboundDto);
-
-        // 3、增加库存
-        this.stockpileService.outbound(productOutboundDto,productPlan.getTenantId());
-
-        // 4、判断主单上是否都已出库完成
-        this.isOutbound(productPlan.getOrderSn(), productPlan,userId);
-
-
-
-    }
-
-    //判断主单上是否都已出库完成
-    public void isOutbound(String orderSn, ProductPlan productPlan ,Long userId) {
-
-        if (this.allOutbound(orderSn)){
-            // 1、都已出库，修改状态
-
-            productPlan.setOutboundStatus(1);
-            //productPlan.setStatus(ProductPlanStatusConst.WAIT_PICK_MATERIAL.getStatus());
-
-            this.productPlanService.update(productPlan);
-
-////             2、处理待办
-//            TaskTodo todo = this.taskTodoService.findByOrderSn(productPlan.getOrderSn(), userId);
-//            if (Objects.nonNull(todo)) {
-//                this.taskTodoService.todoConvertToDone("已出库", YesOrNo.YES.getYesOrNoInt(), todo);
-//                this.taskTodoService.deleteAllTodoByOrderSn(productPlan.getOrderSn());
-//            }
-//            // 3.生成领料待办
-//            productPlan.setStatus(ProductPlanStatusConst.WAIT_PICK_MATERIAL.getStatus());
-//            List<Long> userIds = this.roleUserService.findUsersByPermission("PRODUCTPLAN_PICK_MATERIAL", productPlan.getTenantId());
-//            this.createTodo(productPlan, userIds, "生产领料");
+        if (this.allOutbound(plan.getOrderSn(), plan.getTenantId())) {
+            plan.setOutboundStatus(1);
+            plan.setStatus(ProductPlanStatusConst.WAIT_DELIVERY.getStatus());
+            this.productPlanService.update(plan);
+            this.productPlanService.transitionProductionTodo(plan, userId, "PRODUCTPLAN_INBOUND", "成品质检，入库");
         }
     }
 
-    private boolean outbound(OutboundDetail item) {
-        ProductPlanMaterial productPlanMaterial = this.findById(item.getProductPlanMaterialId());
-
-        BigDecimal afterOutboundQuantity = BigDecimalUtil.add(productPlanMaterial.getOutboundQuantity(), item.getOutboundQuantity());
-
-        if (BigDecimalUtil.compareBigDecimal(productPlanMaterial.getAddQuantity(), afterOutboundQuantity) < 0) {
-            // 出库数量不允许大于采购数量
-            throw new BusException("出库数量不允许大于计划数量！");
+    private void confirmMaterialOutbound(ProductPlan plan, OutboundDetail detail) {
+        ProductPlanMaterial material = this.findById(detail.getProductPlanMaterialId());
+        if (material == null || !Objects.equals(plan.getOrderSn(), material.getOrderSn())
+                || !Objects.equals(plan.getTenantId(), material.getTenantId())) {
+            throw new BusException("出库明细不属于该生产计划");
         }
-
-        int updateCount = this.outbound(item.getProductPlanMaterialId(), afterOutboundQuantity, productPlanMaterial.getOutboundQuantity());
-        return updateCount > 0;
+        BigDecimal previouslyIssued = material.getOutboundQuantity();
+        if (detail.getExpectedOutboundQuantity() == null
+                || detail.getExpectedOutboundQuantity().compareTo(previouslyIssued) != 0) {
+            throw new BusException("已出库数量已变更，请刷新后确认");
+        }
+        BigDecimal total = previouslyIssued.add(detail.getOutboundQuantity());
+        if (total.compareTo(material.getAddQuantity()) > 0) {
+            throw new BusException("出库数量不允许大于申请剩余数量");
+        }
+        if (this.outbound(material.getId(), total, previouslyIssued) != 1) {
+            throw new BusException("出库明细已变更，请刷新后确认");
+        }
     }
-
 
     public List<ProductPlanMaterialDto> printlist(ProductPlanMaterialQueryDto planMaterialQueryDto) {
         return this.productPlanMaterialMapper.printlist(planMaterialQueryDto);

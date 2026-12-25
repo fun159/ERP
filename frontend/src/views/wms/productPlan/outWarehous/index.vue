@@ -1,6 +1,6 @@
 <template>
   <!--出库弹框-->
-  <el-dialog :append-to-body="true" :visible.sync="dialog" :close-on-click-modal="false" title="出库" width="1000px">
+  <el-dialog :append-to-body="true" :visible.sync="dialog" :close-on-click-modal="false" title="仓库确认领料出库" width="1000px">
     <div>
       <span>仓库：</span>
       <el-select v-model="hourseId" placeholder="请选择" style="margin-right: 10px" @change="getHouseId">
@@ -40,7 +40,7 @@
       </el-table-column>
     </el-table>
     <div class="footer-intoWare">
-      <el-button type="success" size="mini" @click="confilrm">确定</el-button>
+      <el-button type="success" size="mini" :loading="loading" @click="confirmOutbound">确定</el-button>
       <el-button type="info" size="mini" @click="dialog = false">取消</el-button>
     </div>
   </el-dialog>
@@ -49,6 +49,7 @@
 <script>
 import { list as hourseList } from '@/api/maindata/storehouse'
 import { waitForOutboundList, outbound } from '@/api/wms/productPlan'
+import { parseTime } from '@/utils/index'
 export default {
   name: 'Index',
   props: {
@@ -65,16 +66,19 @@ export default {
   created() {
     this.getStoreHourseList()
   },
+  watch: {
+    dialog(open) {
+      if (open && this.hourseId) this.getWaitForOutboundList(this.hourseId)
+    }
+  },
   methods: {
     // 获取仓库
     getStoreHourseList() {
       hourseList({ page: 1, size: 1000 }).then(res => {
         this.houserData = res.list
-        console.log(this.sup_this.form.status)
-        if (this.houserData.length === 1 && this.sup_this.form.status === 30) {
-          this.houseName = this.houserData[0].name
+        if (this.houserData.length === 1) {
           this.hourseId = this.houserData[0].id
-          this.getWaitForOutboundList(this.hourseId)
+          if (this.dialog) this.getWaitForOutboundList(this.hourseId)
         }
       })
     },
@@ -97,43 +101,40 @@ export default {
         this.loading = false
       })
     },
-    // 出库
-    outoutbound() {
-      const SalesOutboundDto = {}
-      SalesOutboundDto.storehouseId = this.hourseId
-      SalesOutboundDto.orderId = this.id
-      SalesOutboundDto.outboundTime = this.outTime
-      SalesOutboundDto.outboundDetailList = this.pendingHouseData.map(item => ({ outboundQuantity: item.waitOutboundQuantity, productPlanMaterialId: item.id }))
-      console.log(SalesOutboundDto)
-      outbound(SalesOutboundDto).then(res => {
-        this.$mySuccessNotify('成功')
+    async confirmOutbound() {
+      if (!this.hourseId || !this.outTime) {
+        this.$myWarningNotify('请选择仓库和出库时间')
+        return
+      }
+      const details = this.pendingHouseData.filter(row => Number(row.waitOutboundQuantity) > 0)
+      if (!details.length) {
+        this.$myWarningNotify('没有可确认的领料明细')
+        return
+      }
+      this.loading = true
+      try {
+        await outbound({
+          storehouseId: this.hourseId,
+          orderId: this.id,
+          outboundTime: this.outTime,
+          outboundDetailList: details.map(row => ({
+            outboundQuantity: row.waitOutboundQuantity,
+            expectedOutboundQuantity: row.outboundQuantity,
+            productPlanMaterialId: row.id
+          }))
+        })
+        this.$mySuccessNotify('出库成功')
         this.dialog = false
-        this.hourseId = ''
-        this.houseName = ''
         this.pendingHouseData = []
-      }).catch(err => {
-        console.log(err)
-        this.$myErrorNotify('错误')
-      })
-    },
-    // 确定出库
-    confilrm() {
-      const _this = this
-      if (this.hourseId && this.outTime) {
-        this.outoutbound()
-        setTimeout(() => {
-          _this.sup_this.getinfo()
-        }, 1000)
-        this.dialog = false
-      } else {
-        this.$myWarningNotify('请选择仓库')
+        this.sup_this.getinfo()
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.loading = false
       }
     },
-    // 获取当前时间
     nowCreated() {
-      const aData = new Date()
-      const nowDate = aData.getFullYear() + '-' + (aData.getMonth() + 1) + '-' + aData.getDate() + ' ' + (aData.getHours() + 1) + ':' + (aData.getMinutes() + 1) + ':' + (aData.getSeconds() + 1)
-      return nowDate
+      return parseTime(new Date())
     }
 
   }

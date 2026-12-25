@@ -47,6 +47,58 @@ npm run dev
 
 从「生产计划 → 生产计划」新增计划。选择「索菲雅洗手液-玫瑰香型（F001）」的 500ml 规格，数量填 5,000，点击「回车添加」，再填写生产员和日期并「提交」。在弹出的商品窗口展开洗手液行，P001 塑料瓶应显示标准数量 5,000、原料库存 1,000 和采购量 4,000。初始化配方包含 P001 一项，供三人复现计算。完整路演数据后续按小组需求补齐。
 
+### 生产质检独立验证
+
+已启动过的本地数据库先执行一次新增表脚本。首次初始化的数据库会自动加载该脚本。
+
+```powershell
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -uerp_team db_vee_erp_wf < /docker-entrypoint-initdb.d/04-production-result.sql'
+```
+
+在自己的开发库执行 `db/demo/production-result.sql`，会生成编号为 `DEMO-C-QC-01` 的待入库测试计划。打开计划详情，在商品行点「生产质检 → 登记 / 查看」，可录入实际 5,000、合格 4,980、不合格 20。保存后再打开，应能看到同一组数据。把合格数改为 4,981 再保存，系统会拒绝并保留原记录。验证数据只用于生产与质检登记。
+
+### 完工入库申请与仓库确认
+
+已有本地数据卷先按顺序应用 04、05 两个 SQL 脚本。05 新建完工入库申请表，外键指向对应的质检记录。
+
+~~~powershell
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -uerp_team db_vee_erp_wf < /docker-entrypoint-initdb.d/05-production-inbound-request.sql'
+~~~
+
+1. 对本地演示计划 DEMO-C-QC-01 保存实际 5,000、合格 4,980、不合格 20。
+2. 在生产计划明细点「完工入库 → 申请 / 查看」。可申请 4,980，待补产 20。提交 4,980 后显示申请编号和「待仓库确认」，成品库存与已入库数量保持原值。
+3. 使用 POST /adminapi/productPlan/inboundRequest 和相同明细提交 4,981，接口拒绝。重复提交 4,980 返回同一申请编号。GET 同路径传 itemId 可读回关联计划和申请数量。
+4. B 使用原生产计划详情的「入库」按钮确认。GET /adminapi/productPlan/waitForInboundList 返回申请编号 inboundRequestId 及本次可确认量。POST /adminapi/productPlan/inbound 的相应明细需原样传回 inboundRequestId，并确认整笔申请数量。确认后申请、库存和入库单在同一事务更新。已登记质检的明细必须有待确认申请。未登记质检的旧计划仍按原入库方式处理。
+5. 部分合格计划入库 4,980 后仍待入库，缺 20。补产后用累计质检数量更新同一条记录，再申请尚未入库的合格数量。
+
+### 生产领料申请与仓库出库
+
+已有本地数据卷执行 db/mysql/06-production-material-request.sql，刷新字典后计划列表显示「领料待仓库确认」。
+
+1. 准备一张待领料（20）的演示计划，商品用料明细含 P001。记录仓库的 P001 现存量。在详情打开「生成生产计划」，核对用料数量后点「提交领料申请」。
+2. 原 POST /adminapi/productPlan/pickMaterial 接收计划商品明细与用料明细，保存申请数量并进入「领料待仓库确认」（25）。提交前后库存相同。重复发起因状态已变化而拒绝。
+3. B 用「领料出库」权限进入同一计划详情。GET /adminapi/productPlan/waitForOutboundList 返回仓库、用料及已出库量。POST /adminapi/productPlan/outbound 的每行传 productPlanMaterialId、outboundQuantity 和 expectedOutboundQuantity。最后一项取待出库列表当时的 outboundQuantity。部分确认后再次用旧数量提交会被拒绝。
+4. 仓库确认成功才扣减库存。全部申请数量出库后，计划进入待入库（30），可登记质检。旧版本已经由「提交领料」扣过库存的计划保留既有待入库状态。若历史单据库存有差异，由 B 根据历史流水核对。
+5. 出库失败后刷新待出库列表，再核对可用量与已出库量。仓库出库单、库存流水与计划用料在同一事务提交。
+
+### 洗手液完整配方演示
+
+新增初始化脚本 db/mysql/07-handwash-demo-recipe.sql。已有教学库先导入该脚本。在生产计划新增页选择「索菲雅洗手液-玫瑰香型（完整配方演示）」的 500ml 规格（SKU F001-BOM），添加 5,000 瓶。原 F001 配方仍只有 P001，原缺料验收继续使用它。
+
+完整配方按《基础数据清单》4.1 节 BF-XSY-001 V1.1 的单瓶用量，期初库存按第 8 节录入。原料使用 L，包材使用个或张。以下预期基于首次初始化的实训仓，P001 沿用初始库存 1,000 个。
+
+| 物料 | 单瓶用量 | 5,000 瓶标准用量 | 期初库存 | 缺料 |
+| --- | ---: | ---: | ---: | ---: |
+| M001 去离子水 | 0.455 L | 2,275 L | 500 L | 1,775 L |
+| M003 烷基糖苷 | 0.035 L | 175 L | 150 L | 25 L |
+| M004 玫瑰香精 | 0.008 L | 40 L | 30 L | 10 L |
+| M007 防腐剂 | 0.002 L | 10 L | 8 L | 2 L |
+| P001 塑料瓶 | 1 个 | 5,000 个 | 1,000 个 | 4,000 个 |
+| P003 泵头 | 1 个 | 5,000 个 | 1,000 个 | 4,000 个 |
+| P005 标签 | 1 张 | 5,000 张 | 500 张 | 4,500 张 |
+
+路演用一张 5,000 瓶全部合格的计划，先按库存完成备料，再走领料申请、仓库出库、生产质检、完工入库申请和仓库入库。DEMO-C-QC-01 保留给 4,980 上限及待补产场景。初始化脚本可重复执行，已存在的库存或配方行按原值保留。
+
 ### 销售签收验证
 
 `db/mysql/08-sales-sign-and-customer.sql` 给销售单补了 `sign_time`、`sign_user_name` 两个字段，并按《基础数据清单》写入 5 个演示客户（索菲雅、DAX、美洁、清洁大师、绿色家园），已存在同名客户时不会重复插入。

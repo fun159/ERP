@@ -2,6 +2,8 @@ package cn.weiyisoft.platform.rest.wms;
 
 import cn.weiyisoft.platform.aop.log.AdminLog;
 import cn.weiyisoft.platform.aop.security.AdminSessionHolder;
+import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductPlanResultDto;
+import cn.weiyisoft.platform.domain.wms.dto.productPlanItem.ProductInboundRequestDto;
 import cn.weiyisoft.platform.base.core.parameter.PageParameter;
 import cn.weiyisoft.platform.base.util.MyDateUtil;
 import cn.weiyisoft.platform.domain.cache.service.RedisService;
@@ -154,9 +156,45 @@ public class ProductPlanController {
         if (CollectionUtils.isEmpty(pickProductMaterialDtos)) {
             throw new BusException("生产计划明细不能为空");
         }
-        this.productPlanService.pickMaterial(pickProductMaterialDtos, AdminSessionHolder.getUserId());
+        this.productPlanService.pickMaterial(pickProductMaterialDtos, AdminSessionHolder.getUserId(),
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
 
         return R.success();
+    }
+
+    @GetMapping(value = "/productionResult")
+    @ApiOperation("查询生产质检记录")
+    @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_SELECT"}, logical = Logical.OR)
+    public Result<ProductPlanResultDto> productionResult(@RequestParam Long itemId) {
+        Long tenantId = AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId();
+        return R.success(this.productPlanItemService.findProductionResult(itemId, tenantId));
+    }
+
+    @AdminLog("登记生产质检")
+    @PostMapping(value = "/productionResult")
+    @ApiOperation("登记生产产量和质检结果")
+    @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_EDIT"}, logical = Logical.OR)
+    public Result<String> saveProductionResult(@Validated @RequestBody ProductPlanResultDto result) {
+        Long tenantId = AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId();
+        this.productPlanItemService.saveProductionResult(result, tenantId);
+        return R.success();
+    }
+
+    @GetMapping(value = "/inboundRequest")
+    @ApiOperation("查询完工入库申请")
+    @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_SELECT"}, logical = Logical.OR)
+    public Result<ProductInboundRequestDto> inboundRequest(@RequestParam Long itemId) {
+        Long tenantId = AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId();
+        return R.success(this.productPlanItemService.findInboundRequest(itemId, tenantId));
+    }
+
+    @AdminLog("提交完工入库申请")
+    @PostMapping(value = "/inboundRequest")
+    @ApiOperation("提交完工入库申请")
+    @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_EDIT"}, logical = Logical.OR)
+    public Result<ProductInboundRequestDto> requestInbound(@Validated @RequestBody ProductInboundRequestDto.Submission submission) {
+        Long tenantId = AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId();
+        return R.success(this.productPlanItemService.requestInbound(submission, tenantId, AdminSessionHolder.getUserId()));
     }
 
     @AdminLog("待入库列表")
@@ -169,7 +207,8 @@ public class ProductPlanController {
     ) {
 
 
-        List<ProductPlanInboundDetailDto> productPlanInboundDetailDtos = this.productPlanItemService.waitForInboundList(id, storehouseId);
+        List<ProductPlanInboundDetailDto> productPlanInboundDetailDtos = this.productPlanItemService.waitForInboundList(id, storehouseId,
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
 
 
         return R.success(productPlanInboundDetailDtos);
@@ -183,7 +222,8 @@ public class ProductPlanController {
             @ApiParam(name = "id", value = "计划单id", required = true, example = "1") @NotNull(message = "计划单id不允许为空") @RequestParam Long id,
             @ApiParam(name = "storehouseId", value = "仓库id", required = true, example = "1") @NotNull(message = "仓库id不允许为空") @RequestParam Long storehouseId
     ) {
-        List<ProductPlanMaterialOutboundDto> productPlanMaterialDto = this.productPlanService.waitForOutboundList(id, storehouseId);
+        List<ProductPlanMaterialOutboundDto> productPlanMaterialDto = this.productPlanService.waitForOutboundList(id, storehouseId,
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
         return R.success(productPlanMaterialDto);
     }
 
@@ -193,7 +233,8 @@ public class ProductPlanController {
     @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_OUTBOUND"}, logical = Logical.OR)
     public Result<String> outbound(@Validated @RequestBody ProductOutboundDto productOutboundDto) {
 
-        this.productPlanMaterialService.outbound(productOutboundDto, AdminSessionHolder.getUserId());
+        this.productPlanMaterialService.outbound(productOutboundDto, AdminSessionHolder.getUserId(),
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
 
         return R.success();
     }
@@ -204,7 +245,8 @@ public class ProductPlanController {
     @RequiresPermissions(value = {"ADMIN", "PRODUCTPLAN_INBOUND"}, logical = Logical.OR)
     public Result<String> inbound(@Validated @RequestBody ProductInboundDto productInboundDto) {
 
-        this.productPlanItemService.inbound(productInboundDto, AdminSessionHolder.getUserId());
+        this.productPlanItemService.inbound(productInboundDto, AdminSessionHolder.getUserId(),
+                AdminSessionHolder.isSuperTenant() ? null : AdminSessionHolder.getTenantId());
 
         return R.success();
     }

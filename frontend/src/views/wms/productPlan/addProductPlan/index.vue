@@ -9,9 +9,9 @@
         <!--(form.status !== 30 && form.status !== 90 && form.status !== 0)-->
         <el-button type="info" size="mini" @click="goBack">返回</el-button>
         <el-button v-if="form.status >= 20" type="success" size="mini" @click="goPrint(form.id)">打印领料单</el-button>
-        <div v-if="form.outboundStatus === 1" class="is-warehousing">已出库</div>
-        <el-button v-else-if="form.outboundStatus === 0 && form.status >= 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_OUTBOUND'])" size="mini" type="success" style="margin-left: 20px;margin-bottom: 10px" @click="goOutWarehous(form.id)">领料出库</el-button>
-        <!-- <div v-else-if="form.status === 30" class="warehousing" @click="goOutWarehous(form.id)">领料出库</div> -->
+        <div v-if="form.outboundStatus === 1" class="is-warehousing">领料已出库</div>
+        <el-tag v-else-if="form.status === 25" type="warning" size="small">领料待仓库确认</el-tag>
+        <el-button v-if="form.status === 25 && checkPermission(['ADMIN', 'PRODUCTPLAN_OUTBOUND'])" size="mini" type="success" @click="goOutWarehous(form.id)">领料出库</el-button>
       </el-row>
       <el-row>
         <el-col :span="8">
@@ -94,6 +94,18 @@
         <el-table-column prop="specification" label="规格"/>
         <el-table-column prop="price" label="价格"/>
         <el-table-column prop="quantity" label="数量"/>
+        <el-table-column v-if="form.status === 30 || form.status === 90" label="生产质检" width="130">
+          <template slot-scope="scope">
+            <el-button type="text" :disabled="reportLoading" @click="openProductionResult(scope.row)">
+              {{ canEditProductionResult ? '登记 / 查看' : '查看' }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="form.status === 30 || form.status === 90" label="完工入库" width="135">
+          <template slot-scope="scope">
+            <el-button type="text" :disabled="inboundRequestLoading" @click="openInboundRequest(scope.row)">申请 / 查看</el-button>
+          </template>
+        </el-table-column>
         <el-table-column v-if="!readOnly" prop="quantity" label="操作">
           <template slot-scope="scope">
             <el-button
@@ -207,7 +219,7 @@
       </el-table>
       <div style="text-align: center;margin-top: 10px">
         <el-button v-if="checkPermission(['ADMIN', 'PRODUCTPLAN_GEN']) && !readOnly" type="danger" size="mini" @click="addGenPlanDetail">派单/生成采购</el-button>
-        <el-button v-if="checkPermission(['ADMIN', 'PRODUCTPLAN_PICK_MATERIAL']) && readOnly" type="danger" size="mini" @click="pickMaterials">提交领料</el-button>
+        <el-button v-if="form.status === 20 && checkPermission(['ADMIN', 'PRODUCTPLAN_PICK_MATERIAL']) && readOnly" type="danger" size="mini" :loading="materialRequestLoading" @click="pickMaterials">提交领料申请</el-button>
         <el-button type="info" size="mini" @click="planDialog = false">返回</el-button>
         <div style="display:flex;float: right;justify-content: center;align-items: center">
           <span>状态：</span>
@@ -216,6 +228,71 @@
           <div style="width: 10px;height: 10px;background: red;display: inline-block;margin-right: 5px;"/>
           <span style="margin-right: 5px;">不足</span>
         </div>
+      </div>
+    </el-dialog>
+    <el-dialog
+      :append-to-body="true"
+      :visible.sync="reportDialog"
+      :close-on-click-modal="false"
+      :close-on-press-escape="!reportLoading"
+      :show-close="!reportLoading"
+      title="生产与质检记录"
+      width="560px">
+      <el-form :model="reportForm" :disabled="!canEditProductionResult || reportLoading" label-width="108px" size="small">
+        <el-form-item label="商品">
+          <span>{{ reportGoodsName }}</span>
+        </el-form-item>
+        <el-form-item label="实际产量" required>
+          <el-input-number v-model="reportForm.actualQuantity" :min="0" :precision="4" :controls="false"/>
+        </el-form-item>
+        <el-form-item label="合格数量" required>
+          <el-input-number v-model="reportForm.qualifiedQuantity" :min="0" :precision="4" :controls="false"/>
+        </el-form-item>
+        <el-form-item label="不合格数量" required>
+          <el-input-number v-model="reportForm.rejectedQuantity" :min="0" :precision="4" :controls="false"/>
+        </el-form-item>
+        <el-form-item label="质检备注">
+          <el-input v-model="reportForm.remark" type="textarea" maxlength="200" show-word-limit/>
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" :disabled="reportLoading" @click="reportDialog = false">关闭</el-button>
+        <el-button v-if="canEditProductionResult" type="primary" size="small" :loading="reportLoading" @click="submitProductionResult">保存</el-button>
+      </div>
+    </el-dialog>
+    <el-dialog
+      :append-to-body="true"
+      :visible.sync="inboundRequestDialog"
+      :close-on-click-modal="false"
+      title="完工入库申请"
+      width="560px">
+      <el-form v-if="inboundRequestRow" label-width="112px" size="small">
+        <el-form-item label="生产计划">{{ form.orderSn }}</el-form-item>
+        <el-form-item label="商品">{{ inboundRequestRow.goodsName }}</el-form-item>
+        <el-form-item label="已保存合格数">{{ inboundRequestResult ? inboundRequestResult.qualifiedQuantity : '请先登记质检' }}</el-form-item>
+        <el-form-item label="已入库数量">{{ inboundRequestRow.inboundQuantity || 0 }}</el-form-item>
+        <el-form-item v-if="inboundRequest" label="最近申请">
+          #{{ inboundRequest.id }}，{{ inboundRequest.quantity }} {{ inboundRequestRow.goodsUnit }}
+          <el-tag :type="inboundRequest.confirmedAt ? 'success' : 'warning'" size="mini">
+            {{ inboundRequest.confirmedAt ? '仓库已确认' : '待仓库确认' }}
+          </el-tag>
+        </el-form-item>
+        <el-form-item v-if="inboundRequestResult && inboundRequestShortfall > 0" label="待补产">
+          {{ inboundRequestShortfall }} {{ inboundRequestRow.goodsUnit }}
+        </el-form-item>
+        <el-form-item label="可申请数量">{{ inboundRequestAvailable }}</el-form-item>
+        <el-form-item v-if="canEditProductionResult && inboundRequestAvailable > 0" label="申请数量">
+          <el-input-number v-model="inboundRequestQuantity" :min="0" :max="inboundRequestAvailable" :precision="4" :controls="false"/>
+        </el-form-item>
+      </el-form>
+      <div slot="footer">
+        <el-button size="small" @click="inboundRequestDialog = false">关闭</el-button>
+        <el-button
+          v-if="canEditProductionResult && inboundRequestAvailable > 0"
+          :loading="inboundRequestLoading"
+          size="small"
+          type="primary"
+          @click="submitInboundRequest">提交申请</el-button>
       </div>
     </el-dialog>
     <material ref="material" :sup_this="this"/>
@@ -232,7 +309,7 @@ import { list } from '@/api/wms/spu'
 import { list as userList } from '@/api/user'
 import { getStockBySkuSn } from '@/api/wms/stockpile'
 // import { list as productList } from '@/api/wms/productPlan'
-import { add, edit, code, info, genPlanDetail, pickMaterial } from '@/api/wms/productPlan'
+import { add, edit, code, info, genPlanDetail, pickMaterial, getProductionResult, saveProductionResult, getInboundRequest, requestInbound } from '@/api/wms/productPlan'
 
 import checkPermission from '@/utils/permission'
 import material from '../material'
@@ -259,6 +336,17 @@ export default {
       page: 1, size: 10, total: 0, productPlanLoading: false, inboundStatus: '',
       specificationData: [],
       productPlanItemDtoList: [],
+      materialRequestLoading: false,
+      reportDialog: false,
+      reportLoading: false,
+      reportGoodsName: '',
+      reportForm: {},
+      inboundRequestDialog: false,
+      inboundRequestLoading: false,
+      inboundRequestRow: null,
+      inboundRequestResult: null,
+      inboundRequest: null,
+      inboundRequestQuantity: 0,
       planIndex: '',
       planDialog: false,
       contractData: [],
@@ -308,8 +396,84 @@ export default {
       this.getDict('productPlan_status')
     })
   },
+  computed: {
+    inboundRequestShortfall() {
+      return Math.max(0, Math.round((this.inboundRequestRow.quantity - this.inboundRequestResult.qualifiedQuantity) * 10000) / 10000)
+    },
+    inboundRequestAvailable() {
+      if (!this.inboundRequestResult || (this.inboundRequest && !this.inboundRequest.confirmedAt)) return 0
+      const qualified = Math.min(this.inboundRequestResult.qualifiedQuantity, this.inboundRequestRow.quantity)
+      return Math.max(0, Math.round((qualified - (this.inboundRequestRow.inboundQuantity || 0)) * 10000) / 10000)
+    },
+    canEditProductionResult() {
+      return this.form.status === 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_EDIT'])
+    }
+  },
   methods: {
     checkPermission,
+    async openInboundRequest(row) {
+      this.inboundRequestLoading = true
+      try {
+        const [result, existingRequest] = await Promise.all([getProductionResult(row.id), getInboundRequest(row.id)])
+        this.inboundRequestRow = row
+        this.inboundRequestResult = result
+        this.inboundRequest = existingRequest
+        this.inboundRequestQuantity = this.inboundRequestAvailable
+        this.inboundRequestDialog = true
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.inboundRequestLoading = false
+      }
+    },
+    async submitInboundRequest() {
+      if (!this.inboundRequestQuantity) {
+        this.$message.warning('请输入大于零的申请数量')
+        return
+      }
+      this.inboundRequestLoading = true
+      try {
+        this.inboundRequest = await requestInbound({
+          productPlanItemId: this.inboundRequestRow.id,
+          quantity: this.inboundRequestQuantity
+        })
+        this.$message.success('申请已保存，待仓库确认')
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.inboundRequestLoading = false
+      }
+    },
+    async openProductionResult(row) {
+      this.reportLoading = true
+      try {
+        const result = await getProductionResult(row.id)
+        this.reportGoodsName = row.goodsName
+        this.reportForm = result || { productPlanItemId: row.id, rejectedQuantity: 0 }
+        this.reportDialog = true
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.reportLoading = false
+      }
+    },
+    async submitProductionResult() {
+      const { actualQuantity, qualifiedQuantity, rejectedQuantity } = this.reportForm
+      if (![actualQuantity, qualifiedQuantity, rejectedQuantity].every(Number.isFinite)) {
+        this.$message.warning('请填写实际产量、合格数量和不合格数量')
+        return
+      }
+      this.reportLoading = true
+      try {
+        await saveProductionResult(this.reportForm)
+        this.$message.success('生产质检记录已保存')
+        this.reportDialog = false
+      } catch (error) {
+        // 请求拦截器已显示错误信息，保留已输入的数据。
+      } finally {
+        this.reportLoading = false
+      }
+    },
     // 获取生产计划详情
     getinfo() {
       const _this = this
@@ -503,26 +667,27 @@ export default {
       })
     },
     // 领料
-    pickMaterials() {
-      console.log(this.productPlanItemDtoList)
-      const planDtoData = this.productPlanItemDtoList.map(item => {
-        const ObjData = {}
-        ObjData.productPlanItemId = item.id
-        ObjData.pickProductMaterialDetailDtos = item.productPlanMaterialDtoList.map(val => ({ addQuantity: val.addQuantity, productPlanItemMaterialId: val.id, skuSn: val.skuSn, goodsUnit: val.goodsUnit }))
-        return ObjData
-      })
-      console.log(planDtoData)
-      pickMaterial(planDtoData).then(res => {
-        this.$message({
-          message: '领料成功',
-          type: 'success'
-        })
-        this.getinfo()
+    async pickMaterials() {
+      const request = this.productPlanItemDtoList
+        .filter(item => item.productPlanMaterialDtoList.length > 0)
+        .map(item => ({
+          productPlanItemId: item.id,
+          pickProductMaterialDetailDtos: item.productPlanMaterialDtoList.map(material => ({
+            addQuantity: material.addQuantity,
+            productPlanItemMaterialId: material.id
+          }))
+        }))
+      this.materialRequestLoading = true
+      try {
+        await pickMaterial(request)
+        this.$message.success('领料申请已提交，待仓库确认')
         this.planDialog = false
-      }).catch(err => {
-        this.$message.error('领料失败')
-        console.log(err)
-      })
+        this.getinfo()
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.materialRequestLoading = false
+      }
     },
     selectMaterial(index, materidalIndex) {
       if (this.readOnly) {
@@ -570,8 +735,9 @@ export default {
       this.productPlanItemDtoList[index].productPlanMaterialDtoList.splice(indexItem, 1)
     },
     inBoundState(id) {
-      this.$refs.inbound.dialog = true
       this.$refs.inbound.id = id
+      this.$refs.inbound.dialog = true
+      this.$refs.inbound.getStoreHourseList()
     },
     restFrom() {
       this.form = {
@@ -602,8 +768,8 @@ export default {
     },
     // 入库操作
     goOutWarehous(id) {
-      this.$refs.outWarehous.dialog = true
       this.$refs.outWarehous.id = id
+      this.$refs.outWarehous.dialog = true
       // this.form.storehouseId && (this.hourseId = this.form.storehouseId)
       // this.getStoreHourseList()
 

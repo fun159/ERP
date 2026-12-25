@@ -36,7 +36,7 @@ public class ProductPlanItemServiceTest extends BaseTest {
 
     @Test
     public void testWaitForInboundList() {
-        List<ProductPlanInboundDetailDto> productPlanInboundDetailDtos = this.productPlanItemService.waitForInboundList(36L, 5L);
+        List<ProductPlanInboundDetailDto> productPlanInboundDetailDtos = this.productPlanItemService.waitForInboundList(36L, 5L, null);
         log.info(">>>>{}", new Gson().toJson(productPlanInboundDetailDtos));
     }
 

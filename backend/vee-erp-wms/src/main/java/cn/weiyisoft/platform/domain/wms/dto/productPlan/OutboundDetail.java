@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import javax.validation.constraints.Digits;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
@@ -31,7 +32,10 @@ public class OutboundDetail implements Serializable {
     @Min(value = 0, message = "出库数量不允许小于0")
     @NotNull(message = "出库数量不允许为空")
     @ApiModelProperty(value = "出库数量", required = true)
+    @Digits(integer = 26, fraction = 4)
     private BigDecimal outboundQuantity;
+
+    private BigDecimal expectedOutboundQuantity;
 
 
 }

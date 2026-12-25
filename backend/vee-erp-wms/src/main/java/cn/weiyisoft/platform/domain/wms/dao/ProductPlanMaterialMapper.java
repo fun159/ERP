@@ -35,11 +35,11 @@ public interface ProductPlanMaterialMapper extends CommonMapper<ProductPlanMater
     @Update("update wms_product_plan_material set add_quantity = #{addQuantity} where id = #{productPlanItemMaterialId}")
     void updateAddQuantity(@Param("productPlanItemMaterialId") Long productPlanItemMaterialId, @Param("addQuantity") BigDecimal addQuantity);
 
-    List<ProductPlanMaterialOutboundDto> waitForOutboundList(@Param("orderSn") String orderSn,@Param("storehouseId") Long storehouseId);
+    List<ProductPlanMaterialOutboundDto> waitForOutboundList(@Param("orderSn") String orderSn,@Param("storehouseId") Long storehouseId, @Param("tenantId") Long tenantId);
 
     @Update("update wms_product_plan_material set outbound_quantity = #{afterOutboundQuantity} where id = #{productPlanMaterialId} and outbound_quantity = #{outboundQuantity}")
     int outbound(@Param("productPlanMaterialId")Long productPlanMaterialId, @Param("afterOutboundQuantity")BigDecimal afterOutboundQuantity, @Param("outboundQuantity")BigDecimal outboundQuantity);
 
-    @Select("select ifnull(sum(add_quantity), 0) quantity, ifnull(sum(outbound_quantity), 0) inboundQuantity from wms_product_plan_material where order_sn = #{orderSn}")
-    SummaryInboundQuantityDto summaryOutbound(@Param("orderSn") String orderSn);
+    @Select("select ifnull(sum(add_quantity), 0) quantity, ifnull(sum(outbound_quantity), 0) inboundQuantity from wms_product_plan_material where order_sn = #{orderSn} and tenant_id = #{tenantId}")
+    SummaryInboundQuantityDto summaryOutbound(@Param("orderSn") String orderSn, @Param("tenantId") Long tenantId);
 }

@@ -61,8 +61,12 @@ public class ProductPlanInboundDetailDto implements Serializable {
 
     @ApiModelProperty(value = "待入库数量")
     public BigDecimal getWaitInboundQuantity() {
-        return quantity.subtract(inboundQuantity);
+        return inspected ? requestedInboundQuantity : quantity.subtract(inboundQuantity);
     }
+
+    private boolean inspected;
+    private Long inboundRequestId;
+    private BigDecimal requestedInboundQuantity;
 
 
 

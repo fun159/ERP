@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :append-to-body="true" :visible.sync="dialog" :close-on-click-modal="false" title="入库" width="1000px">
+  <el-dialog :append-to-body="true" :visible.sync="dialog" :close-on-click-modal="false" title="仓库确认入库" width="1000px">
     <div>
       <span>仓库：</span>
       <el-select v-model="houseName" placeholder="请选择" style="margin-right: 10px" @change="getHouseId">
@@ -34,12 +34,12 @@
       </el-table-column>
       <el-table-column prop="waitOutboundQuantity" label="本次入库数" width="140">
         <template slot-scope="scope">
-          <el-input v-model="scope.row.waitInboundQuantity" size="mini" style="width: 100px"/>
+          <el-input v-model="scope.row.waitInboundQuantity" :readonly="scope.row.inspected" size="mini" style="width: 100px"/>
         </template>
       </el-table-column>
     </el-table>
     <div class="footer-intoWare">
-      <el-button type="success" size="mini" @click="confilrm">确定</el-button>
+      <el-button type="success" size="mini" :loading="loading" @click="confirmInbound">确定</el-button>
       <el-button type="info" size="mini" @click="dialog = false">取消</el-button>
     </div>
   </el-dialog>
@@ -48,6 +48,7 @@
 <script>
 import { list as hourseList } from '@/api/maindata/storehouse'
 import { waitForInboundList, inbound } from '@/api/wms/productPlan'
+import { parseTime } from '@/utils/index'
 export default {
   name: 'Index',
   props: {
@@ -69,10 +70,11 @@ export default {
     getStoreHourseList() {
       hourseList({ page: 1, size: 1000 }).then(res => {
         this.houserData = res.list
-        console.log(this.sup_this.form.status)
-        if (this.houserData.length === 1 && this.sup_this.form.status === 30) {
+        if (this.houserData.length === 1 && this.id && this.dialog) {
           this.houseName = this.houserData[0].name
           this.hourseId = this.houserData[0].id
+          this.getWaitForOutboundList(this.hourseId)
+        } else if (this.hourseId && this.id && this.dialog) {
           this.getWaitForOutboundList(this.hourseId)
         }
       })
@@ -89,49 +91,48 @@ export default {
     getWaitForOutboundList(houseId) {
       this.loading = true
       waitForInboundList({ id: this.id, storehouseId: houseId }).then(res => {
-        this.pendingHouseData = res
+        this.pendingHouseData = res.filter(row => row.waitInboundQuantity > 0)
         this.loading = false
       }).catch(err => {
         console.log(err)
         this.loading = false
       })
     },
-    // 入库
-    outInbound() {
-      const SalesOutboundDto = {}
-      SalesOutboundDto.storehouseId = this.hourseId
-      SalesOutboundDto.orderId = this.id
-      SalesOutboundDto.inboundTime = this.outTime
-      SalesOutboundDto.inboundDetailList = this.pendingHouseData.map(item => ({ inboundQuantity: item.waitInboundQuantity, productPlanItemId: item.id }))
-      inbound(SalesOutboundDto).then(res => {
-        this.$mySuccessNotify('成功')
+    async confirmInbound() {
+      if (!this.hourseId || !this.outTime) {
+        this.$myWarningNotify('请选择仓库和入库时间')
+        return
+      }
+      const details = this.pendingHouseData.filter(row => Number(row.waitInboundQuantity) > 0)
+      if (!details.length) {
+        this.$myWarningNotify('没有可确认的入库明细')
+        return
+      }
+      this.loading = true
+      try {
+        await inbound({
+          storehouseId: this.hourseId,
+          orderId: this.id,
+          inboundTime: this.outTime,
+          inboundDetailList: details.map(row => ({
+            inboundQuantity: row.waitInboundQuantity,
+            productPlanItemId: row.id,
+            inboundRequestId: row.inboundRequestId
+          }))
+        })
+        this.$mySuccessNotify('入库成功')
         this.dialog = false
-        this.hourseId = ''
-        this.houseName = ''
         this.pendingHouseData = []
-      }).catch(err => {
-        console.log(err)
-        this.$myErrorNotify('错误')
-      })
-    },
-    // 确定入库
-    confilrm() {
-      const _this = this
-      if (this.hourseId && this.outTime) {
-        this.outInbound()
-        setTimeout(() => {
-          _this.sup_this.getinfo()
-        }, 1000)
-        this.dialog = false
-      } else {
-        this.$myWarningNotify('请选择仓库')
+        this.sup_this.getinfo()
+      } catch (error) {
+        // 请求拦截器已显示错误信息。
+      } finally {
+        this.loading = false
       }
     },
     // 获取当前时间
     nowCreated() {
-      const aData = new Date()
-      const nowDate = aData.getFullYear() + '-' + (aData.getMonth() + 1) + '-' + aData.getDate() + ' ' + (aData.getHours() + 1) + ':' + (aData.getMinutes() + 1) + ':' + (aData.getSeconds() + 1)
-      return nowDate
+      return parseTime(new Date())
     }
   }
 }
