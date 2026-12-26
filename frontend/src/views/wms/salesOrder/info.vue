@@ -7,12 +7,12 @@
           <el-col :span="24">
             <div v-if="form.id && isReadOnly" style="display:inline-block;">
               <div v-if="form.outboundStatus === 1 && checkPermission(['ADMIN', 'SALESORDER_OUTBOUND'])" class="is-warehousing">已出库</div>
-              <div v-else-if="form.status === 20 && checkPermission(['ADMIN', 'SALESORDER_OUTBOUND'])" class="warehousing" @click="outWarehous">出库</div>
+              <div v-else-if="(form.status === 20 || form.status === 30) && checkPermission(['ADMIN', 'SALESORDER_OUTBOUND'])" class="warehousing" @click="outWarehous">出库</div>
               <el-button v-if="paymentStatus !== 1 && checkPermission(['ADMIN', 'SALESORDER_PAY'])" type="warning" size="mini" style="margin-left: 10px" @click="payDialog = true">收款</el-button>
               <el-button v-else-if="paymentStatus === 1 && checkPermission(['ADMIN', 'SALESORDER_PAY'])" type="warning" size="mini" style="margin-left: 10px">已收款</el-button>
               <el-button type="primary" size="mini" style="margin-left: 10px" @click="goPrint(form.id)">打印销售单</el-button>
               <el-button type="primary" size="mini" style="margin-left: 10px" @click="goReceiptPrint(form.id)">打印送货单</el-button>
-              <el-button v-if="form.status === 20 && form.outboundStatus === 1 && checkPermission(['ADMIN', 'SALESORDER_SELECT'])" type="success" size="mini" style="margin-left: 10px" @click="doSign">签收结单</el-button>
+              <el-button v-if="(form.status === 20 || form.status === 30) && form.outboundStatus === 1 && checkPermission(['ADMIN', 'SALESORDER_SELECT'])" type="success" size="mini" style="margin-left: 10px" @click="doSign">签收结单</el-button>
               <el-button v-if="(checkPermission(['ADMIN', 'SALESORDER_AUDIT']) && form.status === 10) || (checkPermission(['ADMIN', 'SALESORDER_FINANCE_AUDIT']) && form.status === 11)" type="primary" size="mini" @click="openAudit(form.id)">审核</el-button>
             </div>
             <div style="display:inline-block;margin-left: 10px">
