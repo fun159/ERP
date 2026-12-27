@@ -22,3 +22,7 @@ spring:
       max-request-size: 250MB
 mybatis:
   mapper-locations: classpath:mapper/*.xml
+
+purchase:
+  approval:
+    gateway-token: ${ERP_WF_PURCHASE_APPROVAL_TOKEN:}

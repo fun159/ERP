@@ -47,7 +47,7 @@ public class PurchaseApprovalService {
     public PurchaseApprovalService(PurchaseOrderMapper orders, PurchaseOrderService purchaseOrders,
                                    TaskTodoService todos, TaskDoneService done, RoleUserService roleUsers,
                                    RestTemplateBuilder builder,
-                                   @Value("${purchase.approval.gateway-url:http://127.0.0.1:8088}") String gatewayUrl,
+                                   @Value("${purchase.approval.gateway-url:http://127.0.0.1:8089}") String gatewayUrl,
                                    @Value("${purchase.approval.gateway-token:}") String gatewayToken) {
         this.orders = orders;
         this.purchaseOrders = purchaseOrders;
