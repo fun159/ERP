@@ -409,45 +409,31 @@ public class PurchaseOrderService extends AbstractService<PurchaseOrder> {
         if (Objects.isNull(purchaseOrder)) {
             throw new BusException("采购单不存在");
         }
-        // 待办
+        boolean checking = Objects.equals(newStatus, PurchaseOrderStatusConst.WAIT_INBOUND.getStatus());
+        int expectedStatus = checking ? PurchaseOrderStatusConst.WAIT_CHECK.getStatus()
+                : PurchaseOrderStatusConst.WAIT_MANAGER_AUDIT.getStatus();
+        if (!Objects.equals(purchaseOrder.getStatus(), expectedStatus)) {
+            throw new BusException("采购单已离开当前审核环节，请刷新后重试");
+        }
         TaskTodo taskTodo = this.taskTodoService.findByOrderSn(purchaseOrder.getOrderSn(), userId);
-        if(Objects.isNull(taskTodo)){
+        if (Objects.isNull(taskTodo)) {
             throw new BusException("当前环节中您没有审核权限");
         }
-        // 不同意
-        if (Objects.equals(isAgreed, YesOrNo.NO.getYesOrNoInt())) {
-            // 订单状态
-            purchaseOrder.setStatus(PurchaseOrderStatusConst.REJECT.getStatus());
-
-
-
-        } else {
-            // 同意
-            // 订单状态
-            purchaseOrder.setStatus(newStatus);
-
-
-
-//            // 生成新的待办
-//            List<Long> outboundUsers = this.roleUserService.findUsersByPermission(nextTaskPermission, purchaseOrder.getTenantId());
-//            if (CollectionUtils.isEmpty(outboundUsers)) {
-//                throw new BusException("请先配置检测员以及相关的权限");
-//            }
-
-
-
-//            Map<Long, String> userIdTodoMap = taskTodos.stream().collect(Collectors.toMap(TaskTodo::getUserId, item -> new Gson().toJson(item)));
-//
-//            // 推送通知（后面改成消息中间件 @todo）
-//            ThreadUtil.execute(()-> CustomWebSocket.sendMessageTo(userIdTodoMap));
-
+        boolean agreed = Objects.equals(isAgreed, YesOrNo.YES.getYesOrNoInt());
+        purchaseOrder.setStatus(agreed ? newStatus : PurchaseOrderStatusConst.REJECT.getStatus());
+        this.update(purchaseOrder);
+        if (!StringUtils.isBlank(taskTodo.getTaskInstanceId())) {
+            this.taskApi.completeTaskWithApproval(taskInstanceId, isAgreed, approvalComment, null);
+            return;
         }
 
-        // 更新销售单
-        this.update(purchaseOrder);
-
-        // 调用接口完成任务
-        this.taskApi.completeTaskWithApproval(taskInstanceId, isAgreed, approvalComment, null);
+        this.taskTodoService.todoConvertToDone(approvalComment, isAgreed, taskTodo);
+        this.taskTodoService.deleteAllTodoByOrderSn(purchaseOrder.getOrderSn());
+        if (agreed) {
+            String permission = checking ? "PURCHASEORDER_INBOUND" : "PURCHASEORDER_CHECK";
+            List<Long> users = this.roleUserService.findUsersByPermission(permission, purchaseOrder.getTenantId());
+            createTodo(purchaseOrder, users, checking ? "采购入库" : "原材料检测");
+        }
     }
 
     public void autoCreate(ProductPlan productPlan, List<GenProductPlanItemMaterialDto> purchaseMaterialList, Long userId) {
