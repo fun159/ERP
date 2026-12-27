@@ -300,8 +300,8 @@ public class SalesOrderService extends AbstractService<SalesOrder> {
 
             SalesOrder salesOrder = this.findById(orderId);
 
+            // Warehouse shipment updates fulfillment. Customer sign-off closes the order.
             salesOrder.setOutboundStatus(1);
-            salesOrder.setStatus(SalesOrderStatusConst.FINISH.getStatus());
 
             this.update(salesOrder);
 
