@@ -116,7 +116,7 @@ export default {
   mixins: [initData, initDict],
   data() {
     return {
-      delLoading: false, batchDeleteLoading: false, sup_this: this, readOnly: false, isAdd: false, status: null,
+      refreshOnReturn: false, delLoading: false, batchDeleteLoading: false, sup_this: this, readOnly: false, isAdd: false, status: null,
       inboundStatus: null, paymentStatus: null
     }
   },
@@ -130,6 +130,15 @@ export default {
       this.getDict('collection_status')
       this.getDict('PURCHASEORDER_STATUS')
     })
+  },
+  deactivated() {
+    this.refreshOnReturn = true
+  },
+  activated() {
+    if (this.refreshOnReturn) {
+      this.refreshOnReturn = false
+      this.init().catch(() => {})
+    }
   },
   methods: {
     parseTime,

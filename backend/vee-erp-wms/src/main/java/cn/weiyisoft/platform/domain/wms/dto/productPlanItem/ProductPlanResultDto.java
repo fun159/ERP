@@ -23,6 +23,8 @@ public class ProductPlanResultDto {
     @Digits(integer = 26, fraction = 4)
     private BigDecimal qualifiedQuantity;
 
+    private BigDecimal inboundQuantity;
+
     @NotNull(message = "不合格数量不能为空")
     @DecimalMin(value = "0", message = "不合格数量不能小于零")
     @Digits(integer = 26, fraction = 4)

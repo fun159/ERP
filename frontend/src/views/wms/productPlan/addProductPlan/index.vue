@@ -96,14 +96,14 @@
         <el-table-column prop="quantity" label="数量"/>
         <el-table-column v-if="form.status === 30 || form.status === 90" label="生产质检" width="130">
           <template slot-scope="scope">
-            <el-button type="text" :disabled="reportLoading" @click="openProductionResult(scope.row)">
+            <el-button :disabled="reportLoading" type="text" @click="openProductionResult(scope.row)">
               {{ canEditProductionResult ? '登记 / 查看' : '查看' }}
             </el-button>
           </template>
         </el-table-column>
         <el-table-column v-if="form.status === 30 || form.status === 90" label="完工入库" width="135">
           <template slot-scope="scope">
-            <el-button type="text" :disabled="inboundRequestLoading" @click="openInboundRequest(scope.row)">申请 / 查看</el-button>
+            <el-button :disabled="inboundRequestLoading" type="text" @click="openInboundRequest(scope.row)">申请 / 查看</el-button>
           </template>
         </el-table-column>
         <el-table-column v-if="!readOnly" prop="quantity" label="操作">
@@ -219,7 +219,7 @@
       </el-table>
       <div style="text-align: center;margin-top: 10px">
         <el-button v-if="checkPermission(['ADMIN', 'PRODUCTPLAN_GEN']) && !readOnly" type="danger" size="mini" @click="addGenPlanDetail">派单/生成采购</el-button>
-        <el-button v-if="form.status === 20 && checkPermission(['ADMIN', 'PRODUCTPLAN_PICK_MATERIAL']) && readOnly" type="danger" size="mini" :loading="materialRequestLoading" @click="pickMaterials">提交领料申请</el-button>
+        <el-button v-if="form.status === 20 && checkPermission(['ADMIN', 'PRODUCTPLAN_PICK_MATERIAL']) && readOnly" :loading="materialRequestLoading" type="danger" size="mini" @click="pickMaterials">提交领料申请</el-button>
         <el-button type="info" size="mini" @click="planDialog = false">返回</el-button>
         <div style="display:flex;float: right;justify-content: center;align-items: center">
           <span>状态：</span>
@@ -256,8 +256,8 @@
         </el-form-item>
       </el-form>
       <div slot="footer">
-        <el-button size="small" :disabled="reportLoading" @click="reportDialog = false">关闭</el-button>
-        <el-button v-if="canEditProductionResult" type="primary" size="small" :loading="reportLoading" @click="submitProductionResult">保存</el-button>
+        <el-button :disabled="reportLoading" size="small" @click="reportDialog = false">关闭</el-button>
+        <el-button v-if="canEditProductionResult" :loading="reportLoading" type="primary" size="small" @click="submitProductionResult">保存</el-button>
       </div>
     </el-dialog>
     <el-dialog
@@ -380,6 +380,19 @@ export default {
       }
     }
   },
+  computed: {
+    inboundRequestShortfall() {
+      return Math.max(0, Math.round((this.inboundRequestRow.quantity - this.inboundRequestResult.qualifiedQuantity) * 10000) / 10000)
+    },
+    inboundRequestAvailable() {
+      if (!this.inboundRequestResult || (this.inboundRequest && !this.inboundRequest.confirmedAt)) return 0
+      const qualified = Math.min(this.inboundRequestResult.qualifiedQuantity, this.inboundRequestRow.quantity)
+      return Math.max(0, Math.round((qualified - (this.inboundRequestRow.inboundQuantity || 0)) * 10000) / 10000)
+    },
+    canEditProductionResult() {
+      return this.form.status === 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_EDIT'])
+    }
+  },
   created() {
     if (this.$route.query.isReadOnly) {
       this.readOnly = true
@@ -396,26 +409,16 @@ export default {
       this.getDict('productPlan_status')
     })
   },
-  computed: {
-    inboundRequestShortfall() {
-      return Math.max(0, Math.round((this.inboundRequestRow.quantity - this.inboundRequestResult.qualifiedQuantity) * 10000) / 10000)
-    },
-    inboundRequestAvailable() {
-      if (!this.inboundRequestResult || (this.inboundRequest && !this.inboundRequest.confirmedAt)) return 0
-      const qualified = Math.min(this.inboundRequestResult.qualifiedQuantity, this.inboundRequestRow.quantity)
-      return Math.max(0, Math.round((qualified - (this.inboundRequestRow.inboundQuantity || 0)) * 10000) / 10000)
-    },
-    canEditProductionResult() {
-      return this.form.status === 30 && checkPermission(['ADMIN', 'PRODUCTPLAN_EDIT'])
-    }
-  },
   methods: {
     checkPermission,
     async openInboundRequest(row) {
       this.inboundRequestLoading = true
       try {
         const [result, existingRequest] = await Promise.all([getProductionResult(row.id), getInboundRequest(row.id)])
-        this.inboundRequestRow = row
+        this.inboundRequestRow = {
+          ...row,
+          inboundQuantity: result ? result.inboundQuantity : row.inboundQuantity
+        }
         this.inboundRequestResult = result
         this.inboundRequest = existingRequest
         this.inboundRequestQuantity = this.inboundRequestAvailable

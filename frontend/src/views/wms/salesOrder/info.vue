@@ -250,7 +250,7 @@
           <el-table-column prop="orderSn" label="单据编号"/>
           <el-table-column label="状态/数量" width="160">
             <template slot-scope="scope">
-              <span v-if="scope.row.billType === 'PLAN'">状态：{{ scope.row.status }}</span>
+              <span v-if="scope.row.billType === 'PLAN'">状态：{{ planStatusLabel(scope.row.status) }}</span>
               <span v-else>出库数量：{{ scope.row.quantity }}</span>
             </template>
           </el-table-column>
@@ -367,7 +367,7 @@
         </el-table-column>
       </el-table>
       <div class="footer-intoWare">
-        <el-button type="success" size="mini" @click="confilrm">确定</el-button>
+        <el-button :loading="outboundSubmitting" :disabled="loading" type="success" size="mini" @click="confilrm">确定</el-button>
         <el-button type="info" size="mini" @click="outDialog = false">取消</el-button>
       </div>
     </el-dialog>
@@ -411,6 +411,7 @@ export default {
       payDialog: false, capitalData: [], capitalName: '', categoryId: null, categoryTreeData: [], currencyTypeList: [], rmbType: '', foreignPrice: '',
       companyList: [],
       relatedBills: [],
+      outboundSubmitting: false,
       rules: {
         orderSn: [
           { required: true, message: '请输入单号', trigger: 'blur' }
@@ -506,6 +507,7 @@ export default {
     }
     this.$nextTick(() => {
       this.getDict('salesOrder_status')
+      this.getDict('productPlan_status')
       this.form.id = this.$route.query.id
       this.receivablesFrom.salesOrderId = this.$route.query.id
       if (this.form.id) {
@@ -527,6 +529,10 @@ export default {
     this.getStoreHourseList()
   },
   methods: {
+    planStatusLabel(status) {
+      const entry = (this.dict.productPlan_status || []).find(item => Number(item.value) === Number(status))
+      return entry ? entry.label : '未知状态'
+    },
     checkPermission,
     computedCurrencyTypePrice() {
       // return (this.price / this.form.exchangerate).toFixed(2)
@@ -563,7 +569,6 @@ export default {
       this.loading = true
       const _this = this
       info(this.form.id).then(res => {
-        debugger
         if (_this.isReadOnly) {
           _this.$refs.approvalOpinion.orderSn = res.orderSn
           _this.$refs.approvalOpinion.getApprovalCommentList()
@@ -588,11 +593,8 @@ export default {
         this.form.packNumber = res.packNumber
         this.form.companyDto = res.companyDto || {}
 
-        if (res.currencyTypeId) {
-          this.currencyTypeName = this.currencyTypeList.find(item => {
-            return item.id === res.currencyTypeId
-          }).name
-        }
+        const currency = this.currencyTypeList.find(item => item.id === res.currencyTypeId)
+        this.currencyTypeName = currency ? currency.name : ''
         this.payedAmount = res.payedAmount
         this.totalAmount = res.totalAmount
         this.receivablesFrom.payAmount = (this.totalAmount - this.payedAmount) || 0
@@ -613,6 +615,16 @@ export default {
       })
     },
     doSubmit() {
+      if (this.loading) return
+      const details = this.form.salesOrderDetailEditDtoList
+      if (!details.length) {
+        this.$myWarningNotify('请新增商品或配料')
+        return
+      }
+      if (details.some(item => !this.validSalesQuantity(item.quantity))) {
+        this.$myWarningNotify('销售数量必须大于0，最多保留4位小数')
+        return
+      }
       this.$refs['form'].validate((valid) => {
         if (valid) {
           this.loading = true
@@ -632,8 +644,6 @@ export default {
           this.$mySuccessNotify('添加成功')
           this.form.id = res.id
           this.isReadOnly = true
-          this.getInfo()
-          this.loading = false
           this.getInfo()
         }).catch(err => {
           this.loading = false
@@ -794,8 +804,15 @@ export default {
       })
     },
     // 回车添加内容
+    validSalesQuantity(value) {
+      return Number(value) > 0 && /^\d+(?:\.\d{0,4})?$/.test(String(value).trim())
+    },
     addList() {
-      if (this.quantity && this.goodsName) {
+      if (!this.validSalesQuantity(this.quantity)) {
+        this.$myWarningNotify('销售数量必须大于0，最多保留4位小数')
+        return
+      }
+      if (this.goodsName) {
         let foreignPrice = ''
         let exchangerate = ''
         if (this.selectCurrencyType) {
@@ -878,25 +895,25 @@ export default {
       SalesOutboundDto.orderId = this.form.id
       SalesOutboundDto.outboundTime = this.outTime
       SalesOutboundDto.outboundDetailList = this.pendingHouseData.map(item => ({ outboundQuantity: item.waitOutboundQuantity, salesDetailId: item.id }))
-      outbound(SalesOutboundDto).then(res => {
+      this.outboundSubmitting = true
+      outbound(SalesOutboundDto).then(() => {
         this.$mySuccessNotify('成功')
         this.outDialog = false
         this.hourseId = ''
         this.houseName = ''
         this.pendingHouseData = []
-      }).catch(err => {
-        console.log(err)
-        this.$myErrorNotify('错误')
+        this.getInfo()
+      }).catch(() => {
+        // 错误提示由请求拦截器处理。
+      }).finally(() => {
+        this.outboundSubmitting = false
       })
     },
-    // 确定入库
+    // 确定出库
     confilrm() {
+      if (this.loading || this.outboundSubmitting) return
       if (this.hourseId && this.outTime) {
         this.outInbound()
-        setTimeout(() => {
-          this.getInfo()
-        }, 1000)
-        this.outDialog = false
       } else {
         this.$myWarningNotify('请选择仓库')
       }
@@ -949,8 +966,7 @@ export default {
       }
     },
     openAudit(id) {
-      this.$refs.audit.auditForm.id = id
-      this.$refs.audit.dialog = true
+      this.$refs.audit.open(id)
     },
     querySearch(queryString, cb) {
       const restaurants = this.customerData

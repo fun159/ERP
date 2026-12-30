@@ -29,19 +29,36 @@ service.interceptors.request.use(
     const callSource = Config.clientInfo.callSource
     config.headers['callSource'] = callSource
 
-    const contentType = config.headers['Content-Type']
-    if ((config.method === 'post' || config.method === 'POST' ||
-      config.method === 'put' || config.method === 'PUT') &&
-      contentType !== 'application/json') {
-      // post 请求,转成form-urlencoded格式
-      config.data = qs.stringify({ ...config.data })
+    const contentType = config.headers['Content-Type'] || ''
+    const isForm = ['post', 'put'].includes(config.method.toLowerCase()) &&
+      !contentType.startsWith('application/json') && !(config.data instanceof FormData)
+    const parameters = {}
+    const addParameters = values => {
+      values.forEach((value, key) => {
+        if (!key.includes('[') && !Object.prototype.hasOwnProperty.call(parameters, key)) {
+          parameters[key] = value
+        }
+      })
+    }
+    const url = new URL(config.url, window.location.origin)
+    addParameters(url.searchParams)
+    addParameters(new URLSearchParams(qs.stringify(config.params, { arrayFormat: 'brackets', skipNulls: true })))
+    if (isForm) {
+      config.data = qs.stringify({ ...config.data }, { skipNulls: true })
       config.headers['Content-Type'] = 'application/x-www-form-urlencoded'
+      addParameters(new URLSearchParams(config.data))
+    } else if (config.data instanceof FormData) {
+      config.data.forEach((value, key) => {
+        if (typeof value === 'string') parameters[key] = value
+      })
     }
 
-    const parameters = Object.assign({}, config.data, config.params, { callTimestamp, callSource })
-    if (getToken()) {
-      config.headers['token'] = getToken() // 让每个请求携带自定义token 请根据实际情况自行修改
-      parameters['token'] = getToken()
+    parameters.callTimestamp = callTimestamp
+    parameters.callSource = callSource
+    const token = getToken()
+    if (token) {
+      config.headers['token'] = token
+      parameters.token = token
     }
     const sign = Secret.getSign(parameters, Config.clientInfo.secret)
     // 签名
@@ -51,8 +68,7 @@ service.interceptors.request.use(
   },
   error => {
     // Do something with request error
-    console.log(error) // for debug
-    Promise.reject(error)
+    return Promise.reject(error)
   }
 )
 

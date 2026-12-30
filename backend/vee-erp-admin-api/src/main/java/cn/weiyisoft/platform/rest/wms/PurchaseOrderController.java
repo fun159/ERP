@@ -215,7 +215,8 @@ public class PurchaseOrderController {
     @RequiresPermissions(value = {"ADMIN", "PURCHASEORDER_INBOUND"}, logical = Logical.OR)
     public Result<String> inbound(@Validated @RequestBody PurchaseInboundDto purchaseInboundDto) {
 
-        this.purchaseDetailService.inbound(purchaseInboundDto, AdminSessionHolder.getUserId());
+        this.purchaseDetailService.inbound(purchaseInboundDto, AdminSessionHolder.getUserId(),
+                AdminSessionHolder.getTenantId());
 
         return R.success();
     }

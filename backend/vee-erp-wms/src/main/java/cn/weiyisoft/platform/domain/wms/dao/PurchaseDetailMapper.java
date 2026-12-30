@@ -4,7 +4,6 @@ import  cn.weiyisoft.platform.base.core.CommonMapper;
 import cn.weiyisoft.platform.domain.wms.dto.purchaseDetail.PurchaseDetailDto;
 import cn.weiyisoft.platform.domain.wms.dto.purchaseDetail.PurchaseDetailQueryDto;
 import cn.weiyisoft.platform.domain.wms.dto.purchaseDetail.PurchaseInboundDetailDto;
-import cn.weiyisoft.platform.domain.wms.dto.purchaseOrder.SummaryInboundQuantityDto;
 import  cn.weiyisoft.platform.domain.wms.entity.PurchaseDetail;
 import org.apache.ibatis.annotations.*;
 import org.aspectj.lang.annotation.AfterReturning;
@@ -25,13 +24,10 @@ public interface PurchaseDetailMapper extends CommonMapper<PurchaseDetail> {
 
     List<PurchaseInboundDetailDto> waitForInboundList(@Param("purchaseOrderId") Long purchaseOrderId, @Param("storehouseId") Long storehouseId);
 
-    @Update("update wms_purchase_detail set inbound_quantity = #{newInboundQuantity} where id = #{purchaseDetailId} and inbound_quantity = #{oldInboundQuantity}")
+    @Update("update wms_purchase_detail set inbound_quantity = #{newInboundQuantity} where id = #{purchaseDetailId} and coalesce(inbound_quantity, 0) = #{oldInboundQuantity}")
     int inbound(@Param("purchaseDetailId") Long purchaseDetailId, @Param("newInboundQuantity") BigDecimal newInboundQuantity, @Param("oldInboundQuantity") BigDecimal oldInboundQuantity);
 
 
-    @Select("select ifnull(sum(quantity), 0) quantity, ifnull(sum(inbound_quantity), 0) inboundQuantity from wms_purchase_detail where order_id = #{orderId}")
-    SummaryInboundQuantityDto summaryInbound(@Param("orderId") Long orderId);
-
-    @Delete("delete from wms_purchase_detail where order_id = #{orderId}")
-    void deleteByOrderId(@Param("orderId") Long orderId);
+    @Select("select count(*) from wms_purchase_detail where order_id = #{orderId} and coalesce(inbound_quantity, 0) < quantity")
+    int countPendingInbound(@Param("orderId") Long orderId);
 }

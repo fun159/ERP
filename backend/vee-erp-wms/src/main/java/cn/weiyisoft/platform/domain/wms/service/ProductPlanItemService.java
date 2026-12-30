@@ -71,8 +71,13 @@ public class ProductPlanItemService extends AbstractService<ProductPlanItem> {
 
     @Transactional(readOnly = true)
     public ProductPlanResultDto findProductionResult(Long itemId, Long tenantId) {
-        requireAccessibleItem(this.findById(itemId), tenantId);
-        return this.productPlanResultMapper.findByItemId(itemId);
+        ProductPlanItem item = this.findById(itemId);
+        requireAccessibleItem(item, tenantId);
+        ProductPlanResultDto result = this.productPlanResultMapper.findByItemId(itemId);
+        if (result != null) {
+            result.setInboundQuantity(item.getInboundQuantity());
+        }
+        return result;
     }
 
     public void saveProductionResult(ProductPlanResultDto result, Long tenantId) {

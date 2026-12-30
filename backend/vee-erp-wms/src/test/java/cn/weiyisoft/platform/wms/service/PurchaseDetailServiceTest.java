@@ -52,7 +52,7 @@ public class PurchaseDetailServiceTest extends BaseTest {
                 .build();
 
 
-        this.purchaseDetailService.inbound(inboundDto, 1L);
+        this.purchaseDetailService.inbound(inboundDto, 1L, 1L);
     }
 
 }

@@ -25,9 +25,9 @@
             </el-form-item>
           </el-col>
           <el-col :span="8">
-            <el-form-item label="采购员" prop="userId">
-              <el-select v-model="form.userName" :disabled="isReadOnly" placeholder="请选择" @change="getUserId">
-                <el-option v-for="item in userData" :key="item.realName" :label="item.realName" :value="item.realName"/>
+            <el-form-item label="采购员" prop="userId" required>
+              <el-select v-model="form.userId" :disabled="isReadOnly" placeholder="请选择" @change="selectBuyer">
+                <el-option v-for="item in userData" :key="item.id" :label="item.realName" :value="item.id"/>
               </el-select>
             </el-form-item>
           </el-col>
@@ -275,7 +275,7 @@
         </el-table-column>
       </el-table>
       <div class="footer-intoWare">
-        <el-button type="success" size="mini" @click="confilrm">确定</el-button>
+        <el-button :loading="inboundSubmitting" :disabled="loading" type="success" size="mini" @click="confilrm">确定</el-button>
         <el-button type="info" size="mini" @click="intoDialog = false">取消</el-button>
       </div>
     </el-dialog>
@@ -342,6 +342,7 @@ export default {
       currencyTypeName: '',
       taskInstanceId: '',
       approvalSubmitting: false,
+      inboundSubmitting: false,
       form: {
         id: '',
         inboundStatus: '',
@@ -429,11 +430,8 @@ export default {
         this.form.supplierId = res.supplierId
         this.form.currencyTypeId = res.currencyTypeId
 
-        if (res.currencyTypeId) {
-          this.currencyTypeName = this.currencyTypeList.find(item => {
-            return item.id === res.currencyTypeId
-          }).name
-        }
+        const currency = this.currencyTypeList.find(item => item.id === res.currencyTypeId)
+        this.currencyTypeName = currency ? currency.name : ''
 
         this.paymentStatus = res.paymentStatus
         this.form.exchangerate = res.exchangerate
@@ -445,7 +443,7 @@ export default {
             this.total += item.price * item.quantity
           }
         }
-        if (this.form.remark === '系统自动生成' && !this.form.userId) {
+        if (res.status === 0 && checkPermission(['ADMIN', 'PURCHASEORDER_EDIT']) && (this.$route.query.isReadOnly !== 'true' || this.form.remark === '系统自动生成')) {
           this.isReadOnly = false
         } else {
           this.isReadOnly = true
@@ -475,6 +473,10 @@ export default {
     },
     doSubmit(approvalDraft = false) {
       if (this.loading) return
+      if (!this.form.userId) {
+        this.$myWarningNotify('请选择采购员')
+        return
+      }
       this.$refs['form'].validate((valid) => {
         if (valid) {
           this.loading = true
@@ -500,9 +502,8 @@ export default {
           this.$mySuccessNotify('添加成功')
         }
         this.loading = false
-      }).catch(err => {
+      }).catch(() => {
         this.loading = false
-        this.$myErrorNotify(err.message || '添加失败')
       })
     },
     submitPurchaseApproval() {
@@ -511,8 +512,8 @@ export default {
       startPurchaseApproval(this.form.id).then(() => {
         this.$mySuccessNotify('已提交主管审批')
         this.getInfo()
-      }).catch(error => {
-        this.$myErrorNotify(error.message || '提交主管审批失败')
+      }).catch(() => {
+        // 错误提示由请求拦截器处理。
       }).finally(() => {
         this.approvalSubmitting = false
       })
@@ -522,9 +523,8 @@ export default {
         this.$mySuccessNotify('修改成功')
         this.getInfo()
         this.loading = false
-      }).catch(err => {
+      }).catch(() => {
         this.loading = false
-        this.$myErrorNotify(err.message || '修改失败')
       })
     },
     // 获取采购单号
@@ -547,7 +547,7 @@ export default {
     getSku(data) {
       const selectPrice = this.specsData.find(item => item.specification === data)
       if (selectPrice) {
-        this.price = selectPrice.retailPrice
+        this.price = selectPrice.buyPrice == null ? 0 : selectPrice.buyPrice
         this.skuSn = selectPrice.skuSn
       }
     },
@@ -598,7 +598,7 @@ export default {
       userList({ page: 1, size: 1000 }).then(res => {
         this.userData = res.list
         const saleUser = this.userData.find(item => item.id === id)
-        if (saleUser) {
+        if (saleUser && !this.form.id) {
           this.form.userName = saleUser.realName
           this.form.userId = saleUser.id
         }
@@ -625,11 +625,9 @@ export default {
       })
     },
     // 采购员id
-    getUserId(data) {
-      const selectId = this.userData.find(item => item.realName === data)
-      if (selectId) {
-        this.form.userId = selectId.id
-      }
+    selectBuyer(id) {
+      const buyer = this.userData.find(item => item.id === id)
+      this.form.userName = buyer ? buyer.realName : ''
     },
     // 回车添加内容
     addList() {
@@ -738,35 +736,44 @@ export default {
     intoWarehous() {
       this.intoDialog = true
     },
-    // 入库
-    getInbound() {
-      const purchaseInboundDto = {}
-      purchaseInboundDto.storehouseId = this.hourseId
-      purchaseInboundDto.orderId = this.form.id
-      purchaseInboundDto.inboundTime = this.intoTime
-      purchaseInboundDto.inboundDetailList = this.pendingHouseData.map(item => ({ inboundQuantity: item.waitInboundQuantity, purchaseDetailId: item.id }))
-      inbound(purchaseInboundDto).then(res => {
-        this.$mySuccessNotify('成功')
-        this.intoDialog = false
-        this.hourseId = ''
-        this.houseName = ''
-        this.pendingHouseData = []
-      }).catch(err => {
-        console.log(err)
-        this.$myErrorNotify('错误')
-      })
-    },
     // 确定入库
     confilrm() {
-      if (this.hourseId && this.intoTime) {
-        this.getInbound()
-        setTimeout(() => {
-          this.getInfo()
-        }, 1000)
-        this.intoDialog = false
-      } else {
-        this.$myWarningNotify('请选择仓库')
+      if (this.loading || this.inboundSubmitting) return
+      if (!this.hourseId || !this.intoTime) {
+        this.$myWarningNotify('请选择仓库和入库时间')
+        return
       }
+      const details = []
+      for (const item of this.pendingHouseData) {
+        const quantity = String(item.waitInboundQuantity).trim()
+        const remaining = Math.max(0, Math.round((Number(item.quantity) - Number(item.inboundQuantity || 0)) * 10000) / 10000)
+        if (!/^\d+(?:\.\d{0,4})?$/.test(quantity) || Number(quantity) > remaining) {
+          this.$myWarningNotify(`${item.goodsName}的入库数量须在0至${remaining}之间，最多4位小数`)
+          return
+        }
+        if (Number(quantity) > 0) {
+          details.push({ inboundQuantity: quantity, purchaseDetailId: item.id })
+        }
+      }
+      if (!details.length) {
+        this.$myWarningNotify('请填写本次入库数量')
+        return
+      }
+      this.inboundSubmitting = true
+      inbound({
+        storehouseId: this.hourseId,
+        orderId: this.form.id,
+        inboundTime: this.intoTime,
+        inboundDetailList: details
+      }).then(() => {
+        this.$mySuccessNotify('入库成功')
+        this.intoDialog = false
+        this.getInfo()
+      }).catch(() => {
+        // 保留表单，便于更正。
+      }).finally(() => {
+        this.inboundSubmitting = false
+      })
     },
     openAudit(id) {
       this.$refs.audit.auditForm.id = id

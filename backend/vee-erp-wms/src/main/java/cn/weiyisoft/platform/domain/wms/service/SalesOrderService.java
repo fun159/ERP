@@ -247,6 +247,16 @@ public class SalesOrderService extends AbstractService<SalesOrder> {
     }
 
     private BigDecimal calTotalAmount(List<SalesOrderDetailEditDto> orderDetailEditDtos) {
+        if (CollectionUtils.isEmpty(orderDetailEditDtos)) {
+            throw new BusException("请新增商品或配料");
+        }
+        for (SalesOrderDetailEditDto detail : orderDetailEditDtos) {
+            BigDecimal quantity = detail.getQuantity();
+            if (quantity == null || quantity.signum() <= 0
+                    || quantity.stripTrailingZeros().scale() > 4) {
+                throw new BusException("销售数量必须大于0，最多保留4位小数");
+            }
+        }
 
         return orderDetailEditDtos.stream()
                 .map(item -> BigDecimalUtil.multiply(item.getPrice(), item.getQuantity()))

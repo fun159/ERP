@@ -10,15 +10,14 @@
       </el-form-item>
     </el-form>
     <div slot="footer">
-      <el-button type="primary" @click="submit">提交</el-button>
+      <el-button :loading="submitting" type="primary" @click="submit">提交</el-button>
       <el-button type="info" @click="dialog = false">取消</el-button>
     </div>
   </el-dialog>
 </template>
 
 <script>
-import { audit } from '@/api/wms/salesOrder'
-import { salesManagerAudit } from '@/api/wms/salesOrder'
+import { audit, salesManagerAudit } from '@/api/wms/salesOrder'
 export default {
   name: 'Index',
   props: {
@@ -29,7 +28,7 @@ export default {
   },
   data() {
     return {
-      dialog: false, radio1: '1',
+      dialog: false, submitting: false,
       auditForm: {
         id: '',
         isAgreed: '1',
@@ -38,30 +37,24 @@ export default {
     }
   },
   methods: {
-    goAudit() {
-      audit(this.auditForm).then(res => {
-        this.$mySuccessNotify('审核成功')
-        this.spu_this.getInfo()
-        this.dialog = false
-      }).catch(err => {
-        this.$myErrorNotify('审核失败')
-      })
-    },
-    goManagerAudit() {
-      salesManagerAudit(this.auditForm).then(res => {
-        this.$mySuccessNotify('审核成功')
-        this.spu_this.getInfo()
-        this.dialog = false
-      }).catch(err => {
-        this.$myErrorNotify('审核失败')
-      })
+    open(id) {
+      this.auditForm = { id, isAgreed: '1', approvalComment: '' }
+      this.dialog = true
     },
     submit() {
-      if (this.spu_this.form.status === 10) {
-        this.goManagerAudit()
-      } else if (this.spu_this.form.status === 11) {
-        this.goAudit()
-      }
+      const status = this.spu_this.form.status
+      if (this.submitting || ![10, 11].includes(status)) return
+      const submitAudit = status === 10 ? salesManagerAudit : audit
+      this.submitting = true
+      submitAudit(this.auditForm).then(() => {
+        this.$mySuccessNotify('审核成功')
+        this.spu_this.getInfo()
+        this.dialog = false
+      }).catch(() => {
+        // 错误提示由请求拦截器处理。
+      }).finally(() => {
+        this.submitting = false
+      })
     }
   }
 }

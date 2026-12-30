@@ -16,42 +16,57 @@ export default {
   data() {
     return {
       isRouterAlive: true,
-      show2: true
+      todoNotification: null,
+      todoCount: 0
     }
   },
   created() {
-    // 注册监听WS事件
-    window.addEventListener('onmessageWS', (e) => {
-      const data = e && e.detail.data
-      console.log('接收到的消息》》》', data)
-      const dataJson = JSON.parse(data)
-      console.log(dataJson)
-      const that = this
-      this.$notify({
-        title: '您有一条新的待办，请点击前往',
-        type: 'success',
-        onClick: function() {
-          that.$router.push('/' + `${dataJson.url}` + '&isReadOnly=true')
-          this.close()
-        },
-        duration: 0
-      })
-      this.$nextTick(() => {
-        this.$refs.audio.currentTime = 0 // 从头开始播放提示音
-        this.$refs.audio.play()
-      })
-      console.log(this.$refs)
-    })
+    window.addEventListener('onmessageWS', this.notifyTodo)
+  },
+  beforeDestroy() {
+    window.removeEventListener('onmessageWS', this.notifyTodo)
+    if (this.todoNotification) this.todoNotification.close()
   },
   methods: {
+    notifyTodo(event) {
+      let todo
+      try {
+        todo = JSON.parse(event.detail.data)
+      } catch (error) {
+        return
+      }
+      if (!todo || !todo.url) return
+
+      const count = this.todoCount + 1
+      if (this.todoNotification) this.todoNotification.close()
+      this.todoCount = count
+      const notification = this.$notify({
+        title: count === 1 ? '您有一条新的待办，点击查看' : `您有 ${count} 条新的待办，点击查看`,
+        type: 'success',
+        duration: 4000,
+        onClick: () => {
+          const route = count === 1 ? '/' + todo.url + '&isReadOnly=true' : '/'
+          this.$router.push(route).catch(() => {})
+          notification.close()
+        },
+        onClose: () => {
+          if (this.todoNotification === notification) {
+            this.todoNotification = null
+            this.todoCount = 0
+          }
+        }
+      })
+      this.todoNotification = notification
+      this.$nextTick(() => {
+        const playback = this.$refs.audio.play()
+        if (playback) playback.catch(() => {})
+      })
+    },
     reload() {
       this.isRouterAlive = false
       this.$nextTick(function() {
         this.isRouterAlive = true
       })
-    },
-    closeNotify() {
-
     }
   }
 }

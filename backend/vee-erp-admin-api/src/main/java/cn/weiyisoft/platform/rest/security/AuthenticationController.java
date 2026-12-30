@@ -22,7 +22,6 @@ import io.swagger.annotations.ApiOperation;
 import io.swagger.annotations.ApiParam;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,8 +42,6 @@ public class AuthenticationController {
     @Autowired
     private RedisService redisService;
 
-    @Value("${spring.profiles.active}")
-    private String env;
 
     /**
      * 登录授权
@@ -60,35 +57,12 @@ public class AuthenticationController {
 
 
         String cacheCode = this.redisService.getValidateCode(uuid);
-        if (Objects.isNull(validateCode)) {
+        if (Objects.isNull(cacheCode)) {
             throw new BusException("验证码已过期");
         }
 
-        if (!Objects.equals(validateCode.toLowerCase(), cacheCode.toLowerCase())) {
+        if (!cacheCode.equalsIgnoreCase(validateCode)) {
             throw new BusException("验证码不正确");
-        }
-
-        AuthUser authUser = this.userService.login(userName, password);
-        if (Objects.equals(authUser.getUser().getUserName(), AdminSessionHolder.SUPER_ADMIN)) {
-            // 超级管理员的权限
-            authUser.getUser().getRoles().add("ADMIN");
-        }
-        return R.success(authUser);
-    }
-
-
-    /**
-     * 登录授权
-     * @return
-     */
-    @IgnoreAuth
-    @PostMapping("/loginTest")
-    @ApiOperation("管理员账号密码登陆（测试用）")
-    public Result<AuthUser> loginTest(@ApiParam(name="userName", value = "登陆账号", required = true) @NotBlank(message = "登陆账号不允许为空") @RequestParam String userName,
-                                  @ApiParam(name = "password", value = "密码",  required = true) @NotBlank(message = "密码不允许为空") @RequestParam String password){
-
-        if (Objects.equals(env, "pro")) {
-            throw new BusException("生产环境不允许调用此接口");
         }
 
         AuthUser authUser = this.userService.login(userName, password);

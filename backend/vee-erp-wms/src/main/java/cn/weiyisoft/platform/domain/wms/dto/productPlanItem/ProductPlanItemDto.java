@@ -58,6 +58,9 @@ public class ProductPlanItemDto implements Serializable {
     @ApiModelProperty(value = "数量")
     private BigDecimal quantity;
 
+    @ApiModelProperty(value = "已入库数量")
+    private BigDecimal inboundQuantity;
+
     @ApiModelProperty(value = "租户id")
     private Long tenantId;
 

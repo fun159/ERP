@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :append-to-body="true" :visible.sync="testingDialog" :close-on-click-modal="false" title="审核" width="600px">
+  <el-dialog :append-to-body="true" :visible.sync="testingDialog" :close-on-click-modal="false" title="检测原料" width="600px">
     <el-form ref="auditRefForm" :inline="true" :model="auditForm" label-width="120px">
       <el-form-item label="意见类型" prop="isAgreed">
         <el-radio v-model="auditForm.isAgreed" label="1" >通过</el-radio>

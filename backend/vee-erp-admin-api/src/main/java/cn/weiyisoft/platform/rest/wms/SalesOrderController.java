@@ -243,7 +243,7 @@ public class SalesOrderController {
     @PostMapping(value = "/salesManagerAudit")
     @ApiOperation("销售经理审核")
     @RequiresPermissions(value = {"ADMIN", "SALESORDER_AUDIT"}, logical = Logical.OR)
-    public Result<String> salesManagerAudit(
+    public Result<String> approveAsSalesManager(
             @ApiParam(name = "id", value = "销售单id", required = true, example = "1") @NotNull(message = "销售单id不允许为空") @RequestParam Long id,
             @ApiParam(name = "approvalComment", value = "审核意见", required = true, example = "同意") @NotBlank(message = "审核意见不允许为空") @RequestParam String approvalComment,
             @ApiParam(name = "isAgreed", value = "是否同意（1：是，0：不同意）", required = true, example = "1") @NotNull(message = "是否同意不允许为空") @RequestParam Integer isAgreed
@@ -258,7 +258,7 @@ public class SalesOrderController {
     @PostMapping(value = "/audit")
     @ApiOperation("财务审核")
     @RequiresPermissions(value = {"ADMIN", "SALESORDER_FINANCE_AUDIT"}, logical = Logical.OR)
-    public Result<String> audit(
+    public Result<String> approveAsFinance(
             @ApiParam(name = "id", value = "销售单id", required = true, example = "1") @NotNull(message = "销售单id不允许为空") @RequestParam Long id,
             @ApiParam(name = "approvalComment", value = "审核意见", required = true, example = "同意") @NotBlank(message = "审核意见不允许为空") @RequestParam String approvalComment,
             @ApiParam(name = "isAgreed", value = "是否同意（1：是，0：不同意）", required = true, example = "1") @NotNull(message = "是否同意不允许为空") @RequestParam Integer isAgreed

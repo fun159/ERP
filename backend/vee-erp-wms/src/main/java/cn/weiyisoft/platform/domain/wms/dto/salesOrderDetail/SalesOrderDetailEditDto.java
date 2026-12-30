@@ -13,6 +13,8 @@ import java.math.BigDecimal;
 import java.io.Serializable;
 import org.springframework.beans.BeanUtils;
 
+import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Digits;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
@@ -53,6 +55,9 @@ public class SalesOrderDetailEditDto implements Serializable {
 
     @NotNull(message = "销售数量不允许为空")
     @ApiModelProperty(value = "销售数量", required = true)
+    @NotNull(message = "销售数量不允许为空")
+    @DecimalMin(value = "0", inclusive = false, message = "销售数量必须大于0")
+    @Digits(integer = 26, fraction = 4, message = "销售数量最多保留4位小数")
     private BigDecimal quantity;
 
     @ApiModelProperty(value = "备注")

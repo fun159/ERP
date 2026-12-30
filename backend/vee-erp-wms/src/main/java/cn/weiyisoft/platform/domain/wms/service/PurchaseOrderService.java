@@ -229,30 +229,40 @@ public class PurchaseOrderService extends AbstractService<PurchaseOrder> {
 
     }
 
-    private void batchSaveDetail(PurchaseOrder purchaseOrder, PurchaseOrderEditDto purchaseOrderEditDto, boolean isModify) {
-        if (isModify) {
-            // 先删除子单
-            this.purchaseDetailService.deleteByOrderId(purchaseOrder.getId());
+    private void batchSaveDetail(PurchaseOrder order, PurchaseOrderEditDto request, boolean editing) {
+        Set<Long> existingIds = new HashSet<>();
+        if (editing) {
+            PurchaseDetailQueryDto query = PurchaseDetailQueryDto.builder().orderId(order.getId()).build();
+            this.purchaseDetailService.list(query).forEach(detail -> existingIds.add(detail.getId()));
         }
 
-        List<PurchaseDetailEditDto> purchaseDetailEditDtoList = purchaseOrderEditDto.getPurchaseDetailEditDtoList();
-        List<PurchaseDetail> purchaseDetails = purchaseDetailEditDtoList.stream().map(item -> {
-            PurchaseDetail purchaseDetail = item.convertTo();
-            purchaseDetail.setCreateTime(MyDateUtil.currentTimestamp());
-            purchaseDetail.setUpdateTime(purchaseDetail.getCreateTime());
-            purchaseDetail.setTenantId(purchaseOrder.getTenantId());
-            purchaseDetail.setOrderId(purchaseOrder.getId());
-            purchaseDetail.setOrderSn(purchaseOrder.getOrderSn());
-            purchaseDetail.setInboundQuantity(BigDecimal.ZERO);
-            return purchaseDetail;
-        }).collect(Collectors.toList());
-        if (CollectionUtils.isNotEmpty(purchaseDetails)) {
-            this.purchaseDetailService.save(purchaseDetails);
-        }
+        for (PurchaseDetailEditDto item : request.getPurchaseDetailEditDtoList()) {
+            PurchaseDetail detail = item.convertTo();
+            detail.setUpdateTime(MyDateUtil.currentTimestamp());
+            detail.setTenantId(order.getTenantId());
+            detail.setOrderId(order.getId());
+            detail.setOrderSn(order.getOrderSn());
 
+            if (detail.getId() == null) {
+                detail.setCreateTime(detail.getUpdateTime());
+                detail.setInboundQuantity(BigDecimal.ZERO);
+                this.purchaseDetailService.save(detail);
+            } else {
+                if (!existingIds.remove(detail.getId())) {
+                    throw new BusException("采购明细不属于当前草稿或填写重复");
+                }
+                this.purchaseDetailService.update(detail);
+            }
+        }
+        existingIds.forEach(this.purchaseDetailService::deleteById);
     }
 
     public void modify(PurchaseOrder purchaseOrder, PurchaseOrderEditDto purchaseOrderEditDto, Long userId) {
+        PurchaseOrder draft = this.lockByIdAndTenant(purchaseOrder.getId(), purchaseOrder.getTenantId());
+        if (draft == null || !PurchaseOrderStatusConst.DRAFT.getStatus().equals(draft.getStatus())) {
+            throw new BusException("只有草稿状态的采购单可以修改");
+        }
+        purchaseOrder.setOrderSn(draft.getOrderSn());
         // 计算订单总额
         BigDecimal totalAmount = this.calTotalAmount(purchaseOrderEditDto.getPurchaseDetailEditDtoList());
         purchaseOrder.setTotalAmount(totalAmount);
@@ -277,6 +287,10 @@ public class PurchaseOrderService extends AbstractService<PurchaseOrder> {
         createTodo(purchaseOrder, userIds, "采购审核");
     }
 
+
+    public PurchaseOrder lockByIdAndTenant(Long orderId, Long tenantId) {
+        return this.purchaseOrderMapper.lockByIdAndTenant(orderId, tenantId);
+    }
 
     public void isInbound(Long orderId, Long userId) {
 
@@ -468,7 +482,7 @@ public class PurchaseOrderService extends AbstractService<PurchaseOrder> {
             purchaseDetail.setCreateUserName(purchaseOrder.getCreateUserName());
             purchaseDetail.setGoodsName(material.getGoodsName());
             purchaseDetail.setGoodsUnit(material.getGoodsUnit());
-            purchaseDetail.setPrice(sku.getRetailPrice());
+            purchaseDetail.setPrice(sku.getBuyPrice() == null ? BigDecimal.ZERO : sku.getBuyPrice());
             purchaseDetail.setQuantity(item.getPurchaseQuantity());
             purchaseDetail.setRemark(purchaseOrder.getRemark());
             purchaseDetail.setSkuSn(material.getSkuSn());

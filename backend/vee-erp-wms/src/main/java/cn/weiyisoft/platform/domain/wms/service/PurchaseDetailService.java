@@ -1,12 +1,14 @@
 package cn.weiyisoft.platform.domain.wms.service;
 
 import cn.weiyisoft.platform.base.core.AbstractService;
+import cn.weiyisoft.platform.domain.maindata.entity.Storehouse;
+import cn.weiyisoft.platform.domain.maindata.service.StorehouseService;
 import cn.weiyisoft.platform.base.core.parameter.PageParameter;
 import cn.weiyisoft.platform.base.exception.BusException;
 import cn.weiyisoft.platform.base.util.BigDecimalUtil;
-import cn.weiyisoft.platform.base.util.RetryUtil;
+import cn.weiyisoft.platform.domain.wms.dto.purchaseOrder.PurchaseOrderStatusConst;
+import cn.weiyisoft.platform.domain.wms.entity.PurchaseOrder;
 import cn.weiyisoft.platform.domain.wms.dto.purchaseDetail.*;
-import cn.weiyisoft.platform.domain.wms.dto.purchaseOrder.SummaryInboundQuantityDto;
 import cn.weiyisoft.platform.domain.wms.entity.PurchaseDetail;
 import cn.weiyisoft.platform.domain.wms.dao.PurchaseDetailMapper;
 import com.github.pagehelper.PageHelper;
@@ -17,7 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 import cn.weiyisoft.platform.base.util.ParameterUtil;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
 * @author lai
@@ -38,6 +44,9 @@ public class PurchaseDetailService extends AbstractService<PurchaseDetail> {
 
     @Autowired
     private PurchaseOrderService purchaseOrderService;
+
+    @Autowired
+    private StorehouseService storehouseService;
 
     @Transactional(readOnly = true)
     public List<PurchaseDetailDto> list(PurchaseDetailQueryDto purchaseDetailQueryDto, PageParameter pageParameter) {
@@ -60,53 +69,57 @@ public class PurchaseDetailService extends AbstractService<PurchaseDetail> {
         return this.purchaseDetailMapper.waitForInboundList(purchaseOrderId, storehouseId);
     }
 
-    public void inbound(PurchaseInboundDto purchaseInboundDto, Long userId) {
+    public void inbound(PurchaseInboundDto request, Long userId, Long tenantId) {
+        // Serialise receipts for the same order so completion and stock changes agree.
+        PurchaseOrder order = this.purchaseOrderService.lockByIdAndTenant(request.getOrderId(), tenantId);
+        if (order == null || !PurchaseOrderStatusConst.WAIT_INBOUND.getStatus().equals(order.getStatus())) {
+            throw new BusException("采购单不存在或当前状态不可入库");
+        }
 
-        // 1、子单上增加已入库
-        purchaseInboundDto.getInboundDetailList()
-                .stream()
-                .filter(item->BigDecimalUtil.compareBigDecimal(item.getInboundQuantity(), BigDecimal.ZERO) > 0)
-                .forEach(item->{
-                    try {
-                        RetryUtil.retry(() -> this.inbound(item), 3, 1, 10);
-                    } catch (Exception e) {
-                        throw new BusException("入库失败");
-                    }
+        Storehouse warehouse = this.storehouseService.findById(request.getStorehouseId());
+        if (warehouse == null || !Objects.equals(warehouse.getTenantId(), tenantId)) {
+            throw new BusException("请选择当前单位的仓库");
+        }
+        Set<Long> detailIds = new HashSet<>();
+        for (InboundDetail item : request.getInboundDetailList()) {
+            if (!detailIds.add(item.getPurchaseDetailId())) {
+                throw new BusException("采购入库明细不能重复");
+            }
+            if (item.getInboundQuantity().signum() < 0 || item.getInboundQuantity().stripTrailingZeros().scale() > 4) {
+                throw new BusException("入库数量不能为负数，最多保留4位小数");
+            }
+        }
+        List<InboundDetail> details = request.getInboundDetailList().stream()
+                .filter(item -> item.getInboundQuantity().signum() > 0)
+                .collect(Collectors.toList());
+        if (details.isEmpty()) {
+            throw new BusException("请填写本次入库数量");
+        }
 
-                });
-        // 2、入库单与入库明细
-        this.inboundService.inbound(purchaseInboundDto);
+        for (InboundDetail item : details) {
+            PurchaseDetail detail = this.findById(item.getPurchaseDetailId());
+            if (detail == null || !Objects.equals(detail.getOrderId(), order.getId())
+                    || !Objects.equals(detail.getTenantId(), tenantId)) {
+                throw new BusException("采购明细不属于当前采购单");
+            }
+            BigDecimal received = detail.getInboundQuantity() == null ? BigDecimal.ZERO : detail.getInboundQuantity();
+            BigDecimal totalReceived = BigDecimalUtil.add(received, item.getInboundQuantity());
+            if (totalReceived.compareTo(detail.getQuantity()) > 0) {
+                throw new BusException("入库数量不能超过剩余待入库数量");
+            }
+            if (this.purchaseDetailMapper.inbound(detail.getId(), totalReceived, received) != 1) {
+                throw new BusException("采购明细已更新，请刷新后重试");
+            }
+        }
 
-        // 3、增加库存
-        this.stockpileService.inbound(purchaseInboundDto);
-
-        // 4、判断主单上是否都已入库完成
-        this.purchaseOrderService.isInbound(purchaseInboundDto.getOrderId(), userId);
-
-    }
-
-    private boolean inbound(InboundDetail item) {
-        PurchaseDetail purchaseDetail = this.findById(item.getPurchaseDetailId());
-
-        BigDecimal afterInboundQuantity = BigDecimalUtil.add(purchaseDetail.getInboundQuantity(), item.getInboundQuantity());
-
-//        if (BigDecimalUtil.compareBigDecimal(purchaseDetail.getQuantity(), afterInboundQuantity) < 0) {
-//            // 入库数量不允许大于采购数量
-//            throw new BusException("入库数量不允许大于采购数量！");
-//        }
-
-        int updateCount = this.purchaseDetailMapper.inbound(item.getPurchaseDetailId(), afterInboundQuantity, purchaseDetail.getInboundQuantity());
-        return updateCount > 0;
+        request.setInboundDetailList(details);
+        this.inboundService.inbound(request);
+        this.stockpileService.inbound(request);
+        this.purchaseOrderService.isInbound(order.getId(), userId);
     }
 
     public boolean allInbound(Long orderId) {
-        SummaryInboundQuantityDto inboundQuantityDto = this.purchaseDetailMapper.summaryInbound(orderId);
-
-        return BigDecimalUtil.compareBigDecimal(inboundQuantityDto.getInboundQuantity(), inboundQuantityDto.getQuantity()) >= 0;
-    }
-
-    public void deleteByOrderId(Long orderId) {
-        this.purchaseDetailMapper.deleteByOrderId(orderId);
+        return this.purchaseDetailMapper.countPendingInbound(orderId) == 0;
     }
 
 
